@@ -152,7 +152,11 @@ class HomePage extends StatelessWidget {
                               )
                             : Figure(
                                 value: '${records.length}',
-                                label: s.t('yourRecords'),
+                                // While the rows are the spec's examples, the
+                                // label must not claim they are the user's.
+                                label: c.examplesActive
+                                    ? s.t('exampleRecords')
+                                    : s.t('yourRecords'),
                                 size: 26,
                               ),
                       ),
