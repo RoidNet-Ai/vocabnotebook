@@ -58,7 +58,11 @@ DateTime? _date(Map<String, dynamic> record, String field) {
 }
 
 class _SignatureCard extends StatelessWidget {
-  const _SignatureCard({required this.title, required this.child, this.trailing});
+  const _SignatureCard({
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
   final String title;
   final Widget child;
   final Widget? trailing;
@@ -76,9 +80,12 @@ class _SignatureCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(title,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800)),
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
                 ?trailing,
               ],
@@ -122,30 +129,39 @@ class _RegisterGridState extends State<_RegisterGrid> {
     }
     final today = records.where((r) {
       final d = _date(r, 'date');
-      return newest != null && d != null && d.year == newest.year && d.month == newest.month && d.day == newest.day;
+      return newest != null &&
+          d != null &&
+          d.year == newest.year &&
+          d.month == newest.month &&
+          d.day == newest.day;
     }).toList();
     if (today.isEmpty) return const SizedBox.shrink();
     final klass = _text(today.first, 'class');
 
     String label(String status) => switch (status) {
-          'present' => arabic ? 'حاضر' : 'Present',
-          'late' => arabic ? 'متأخر' : 'Late',
-          'absent' => arabic ? 'غائب' : 'Absent',
-          'excused' => arabic ? 'بعذر' : 'Excused',
-          _ => status,
-        };
+      'present' => arabic ? 'حاضر' : 'Present',
+      'late' => arabic ? 'متأخر' : 'Late',
+      'absent' => arabic ? 'غائب' : 'Absent',
+      'excused' => arabic ? 'بعذر' : 'Excused',
+      _ => status,
+    };
 
     Color colour(String status) => switch (status) {
-          'present' => p.primary,
-          'late' => p.accent,
-          'absent' => const Color(0xFFB3261E),
-          _ => p.ink.withValues(alpha: 0.45),
-        };
+      'present' => p.primary,
+      'late' => p.accent,
+      'absent' => const Color(0xFFB3261E),
+      _ => p.ink.withValues(alpha: 0.45),
+    };
 
     return _SignatureCard(
       title: arabic ? 'سجل اليوم' : "Today's register",
-      trailing: Text(klass,
-          style: TextStyle(fontWeight: FontWeight.w700, color: p.ink.withValues(alpha: 0.6))),
+      trailing: Text(
+        klass,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: p.ink.withValues(alpha: 0.6),
+        ),
+      ),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -155,28 +171,45 @@ class _RegisterGridState extends State<_RegisterGrid> {
               borderRadius: BorderRadius.circular(14),
               onTap: () async {
                 final current = _text(r, 'status');
-                final next = _cycle[(_cycle.indexOf(current) + 1) % _cycle.length];
+                final next =
+                    _cycle[(_cycle.indexOf(current) + 1) % _cycle.length];
                 final copy = Map<String, dynamic>.from(r)..['status'] = next;
                 await c.saveRecord(copy);
                 if (mounted) setState(() {});
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: colour(_text(r, 'status')).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: colour(_text(r, 'status')), width: 1.4),
+                  border: Border.all(
+                    color: colour(_text(r, 'status')),
+                    width: 1.4,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_text(r, 'student'),
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    Text(
+                      _text(r, 'student'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(label(_text(r, 'status')),
-                        style: TextStyle(
-                            fontSize: 12, color: colour(_text(r, 'status')), fontWeight: FontWeight.w700)),
+                    Text(
+                      label(_text(r, 'status')),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colour(_text(r, 'status')),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -196,7 +229,9 @@ class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final records = c.sortedRecords.where((r) => _text(r, 'student').isNotEmpty).toList();
+    final records = c.sortedRecords
+        .where((r) => _text(r, 'student').isNotEmpty)
+        .toList();
     if (records.isEmpty) return const SizedBox.shrink();
     final student = _text(records.first, 'student');
     final mine = records.where((r) => _text(r, 'student') == student).toList();
@@ -237,22 +272,37 @@ class _ReportCard extends StatelessWidget {
 
     return _SignatureCard(
       title: arabic ? 'بطاقة الطالب' : 'Report card',
-      trailing: Text(student,
-          style: TextStyle(fontWeight: FontWeight.w700, color: p.ink.withValues(alpha: 0.6))),
+      trailing: Text(
+        student,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: p.ink.withValues(alpha: 0.6),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('${finalPct.toStringAsFixed(1)}%',
-                  style: TextStyle(
-                      fontSize: 34, fontWeight: FontWeight.w900, color: p.primary)),
+              Text(
+                '${finalPct.toStringAsFixed(1)}%',
+                style: TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                  color: p.primary,
+                ),
+              ),
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text(arabic ? 'الدرجة الموزونة' : 'weighted grade',
-                    style: TextStyle(color: p.ink.withValues(alpha: 0.6), fontSize: 12)),
+                child: Text(
+                  arabic ? 'الدرجة الموزونة' : 'weighted grade',
+                  style: TextStyle(
+                    color: p.ink.withValues(alpha: 0.6),
+                    fontSize: 12,
+                  ),
+                ),
               ),
             ],
           ),
@@ -266,18 +316,29 @@ class _ReportCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(categoryLabel(entry.key),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        child: Text(
+                          categoryLabel(entry.key),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                      Text('${(entry.value.reduce((a, b) => a + b) / entry.value.length).toStringAsFixed(0)}%',
-                          style: const TextStyle(fontSize: 12)),
+                      Text(
+                        '${(entry.value.reduce((a, b) => a + b) / entry.value.length).toStringAsFixed(0)}%',
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(6),
                     child: LinearProgressIndicator(
-                      value: (entry.value.reduce((a, b) => a + b) / entry.value.length / 100).clamp(0, 1),
+                      value:
+                          (entry.value.reduce((a, b) => a + b) /
+                                  entry.value.length /
+                                  100)
+                              .clamp(0, 1),
                       minHeight: 8,
                       backgroundColor: p.ink.withValues(alpha: 0.08),
                       valueColor: AlwaysStoppedAnimation<Color>(p.primary),
@@ -293,68 +354,152 @@ class _ReportCard extends StatelessWidget {
 }
 
 /// Lesson planner: the week as a grid, one column per weekday.
-class _WeekGrid extends StatelessWidget {
+///
+/// The strip opens on today's column, not on Monday: a card titled "This week"
+/// that starts four days back reads as the wrong week. The right edge fades so
+/// the half-column at the edge is a visible hint that the week continues
+/// instead of a clipped column.
+class _WeekGrid extends StatefulWidget {
   const _WeekGrid({required this.c, required this.arabic});
   final AppController c;
   final bool arabic;
 
   @override
+  State<_WeekGrid> createState() => _WeekGridState();
+}
+
+class _WeekGridState extends State<_WeekGrid> {
+  static const double _columnWidth = 118;
+  static const double _gap = 8;
+  late final ScrollController _scroll;
+
+  @override
+  void initState() {
+    super.initState();
+    final todayIndex = DateTime.now().weekday - 1;
+    // One column of context before today, so today is not jammed against the
+    // left edge, and the days after it stay reachable by scrolling.
+    final offset = (todayIndex - 1) * (_columnWidth + _gap);
+    _scroll = ScrollController(initialScrollOffset: offset < 0 ? 0 : offset);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final c = widget.c;
+    final arabic = widget.arabic;
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final records = c.sortedRecords.where((r) => _date(r, 'date') != null).toList();
+    final records = c.sortedRecords
+        .where((r) => _date(r, 'date') != null)
+        .toList();
     if (records.isEmpty) return const SizedBox.shrink();
     final now = DateTime.now();
-    final monday = DateTime(now.year, now.month, now.day)
-        .subtract(Duration(days: now.weekday - 1));
+    final today = DateTime(now.year, now.month, now.day);
+    final monday = today.subtract(Duration(days: now.weekday - 1));
     final days = List.generate(7, (i) => monday.add(Duration(days: i)));
     const namesEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const namesAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+    const namesAr = [
+      'الاثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+      'الأحد',
+    ];
 
     return _SignatureCard(
       title: arabic ? 'أسبوعي' : 'This week',
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < 7; i++)
-              Container(
-                width: 118,
-                margin: const EdgeInsetsDirectional.only(end: 8),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: p.ink.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(arabic ? namesAr[i] : namesEn[i],
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 6),
-                    for (final r in records.where((r) {
-                      final d = _date(r, 'date');
-                      return d != null &&
-                          d.year == days[i].year &&
-                          d.month == days[i].month &&
-                          d.day == days[i].day;
-                    }))
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: p.primary.withValues(alpha: c.isDone(r) ? 0.2 : 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${_text(r, 'klass')} · ${_text(r, 'topic')}',
-                          style: const TextStyle(fontSize: 11, height: 1.3),
-                        ),
+      child: ShaderMask(
+        // Fades the last sliver of the strip so a partial column reads as
+        // "the week continues" rather than as a cut-off card.
+        shaderCallback: (rect) => const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+          stops: [0.0, 0.90, 1.0],
+        ).createShader(rect),
+        blendMode: BlendMode.dstIn,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < 7; i++)
+                Container(
+                  width: _columnWidth,
+                  margin: const EdgeInsetsDirectional.only(end: _gap),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: p.ink.withValues(
+                      alpha: i == now.weekday - 1 ? 0.08 : 0.04,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: i == now.weekday - 1
+                        ? Border.all(color: p.primary, width: 1.5)
+                        : null,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            arabic ? namesAr[i] : namesEn[i],
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (i == now.weekday - 1) ...[
+                            const SizedBox(width: 4),
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: p.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                  ],
+                      const SizedBox(height: 6),
+                      for (final r in records.where((r) {
+                        final d = _date(r, 'date');
+                        return d != null &&
+                            d.year == days[i].year &&
+                            d.month == days[i].month &&
+                            d.day == days[i].day;
+                      }))
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.primary.withValues(
+                              alpha: c.isDone(r) ? 0.2 : 0.1,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${_text(r, 'klass')} · ${_text(r, 'topic')}',
+                            style: const TextStyle(fontSize: 11, height: 1.3),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -372,12 +517,17 @@ class _PlanTimeline extends StatelessWidget {
     final p = Palette.of(c.spec, Theme.of(context).brightness);
     final records = c.sortedRecords.where((r) => !c.isDone(r)).toList();
     if (records.isEmpty) return const SizedBox.shrink();
-    final hours = records.fold<double>(0, (a, r) => a + _num(r, 'hours').toDouble());
+    final hours = records.fold<double>(
+      0,
+      (a, r) => a + _num(r, 'hours').toDouble(),
+    );
 
     return _SignatureCard(
       title: arabic ? 'خطة اليوم' : "Today's plan",
-      trailing: Text('${hours.toStringAsFixed(1)} ${arabic ? 'ساعة' : 'h'}',
-          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+      trailing: Text(
+        '${hours.toStringAsFixed(1)} ${arabic ? 'ساعة' : 'h'}',
+        style: TextStyle(fontWeight: FontWeight.w800, color: p.primary),
+      ),
       child: Column(
         children: [
           for (final r in records.take(6))
@@ -390,19 +540,29 @@ class _PlanTimeline extends StatelessWidget {
                     width: 10,
                     height: 10,
                     margin: const EdgeInsets.only(top: 5),
-                    decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: p.accent,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_text(r, 'topic'),
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                        Text(
+                          _text(r, 'topic'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
                         Text(
                           '${_text(r, 'subject')} · ${_num(r, 'hours')} ${arabic ? 'ساعة' : 'h'}',
                           style: TextStyle(
-                              fontSize: 12, color: p.ink.withValues(alpha: 0.6)),
+                            fontSize: 12,
+                            color: p.ink.withValues(alpha: 0.6),
+                          ),
                         ),
                       ],
                     ),
@@ -474,14 +634,23 @@ class _ReferencePreviewState extends State<_ReferencePreview> {
     final c = widget.c;
     final arabic = widget.arabic;
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final records = c.sortedRecords.where((r) => _text(r, 'title').isNotEmpty).toList();
+    final records = c.sortedRecords
+        .where((r) => _text(r, 'title').isNotEmpty)
+        .toList();
     if (records.isEmpty) return const SizedBox.shrink();
     final reference = records.first;
 
     return _SignatureCard(
-      title: arabic ? 'المرجع كما سيُنسخ' : 'The reference as it will be pasted',
-      trailing: Text(_text(reference, 'type').isEmpty ? 'book' : _text(reference, 'type'),
-          style: TextStyle(fontWeight: FontWeight.w700, color: p.ink.withValues(alpha: 0.6))),
+      title: arabic
+          ? 'المرجع كما سيُنسخ'
+          : 'The reference as it will be pasted',
+      trailing: Text(
+        _text(reference, 'type').isEmpty ? 'book' : _text(reference, 'type'),
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: p.ink.withValues(alpha: 0.6),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -516,13 +685,17 @@ class _ReferencePreviewState extends State<_ReferencePreview> {
               OutlinedButton.icon(
                 onPressed: () {
                   final all = records.map((r) => _format(r, _style)).toList()
-                    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+                    ..sort(
+                      (a, b) => a.toLowerCase().compareTo(b.toLowerCase()),
+                    );
                   Clipboard.setData(ClipboardData(text: all.join('\n\n')));
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(arabic
-                          ? 'نُسخت القائمة كاملة (${all.length})'
-                          : 'Copied the whole list (${all.length})'),
+                      content: Text(
+                        arabic
+                            ? 'نُسخت القائمة كاملة (${all.length})'
+                            : 'Copied the whole list (${all.length})',
+                      ),
                     ),
                   );
                 },
@@ -531,10 +704,14 @@ class _ReferencePreviewState extends State<_ReferencePreview> {
               ),
               const SizedBox(width: 10),
               Text(
-                  arabic
-                      ? '${records.length} مصدر'
-                      : '${records.length} ${records.length == 1 ? 'source' : 'sources'}',
-                  style: TextStyle(color: p.ink.withValues(alpha: 0.6), fontSize: 12)),
+                arabic
+                    ? '${records.length} مصدر'
+                    : '${records.length} ${records.length == 1 ? 'source' : 'sources'}',
+                style: TextStyle(
+                  color: p.ink.withValues(alpha: 0.6),
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
         ],
@@ -553,73 +730,105 @@ class _Shelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final records = c.sortedRecords.where((r) => _text(r, 'title').isNotEmpty).toList();
+    final records = c.sortedRecords
+        .where((r) => _text(r, 'title').isNotEmpty)
+        .toList();
     if (records.isEmpty) return const SizedBox.shrink();
     return _SignatureCard(
       title: arabic ? 'رفّي' : 'My shelf',
       trailing: Text(
-          arabic
-              ? '${records.length} كتاب'
-              : '${records.length} ${records.length == 1 ? 'book' : 'books'}',
-          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
-      child: SizedBox(
-        height: 132,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: records.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (context, i) {
-            final r = records[i];
-            final total = _num(r, 'pages').toDouble();
-            final read = _num(r, 'readPages').toDouble();
-            final progress = total <= 0 ? 0.0 : (read / total).clamp(0.0, 1.0);
-            return Container(
-              width: 92,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: p.primary.withValues(alpha: 0.06 + progress * 0.18),
-                borderRadius: BorderRadius.circular(10),
-                border: BorderDirectional(
-                  start: BorderSide(color: p.primary, width: 5),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _text(r, 'title'),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.25),
+        arabic
+            ? '${records.length} كتاب'
+            : '${records.length} ${records.length == 1 ? 'book' : 'books'}',
+        style: TextStyle(fontWeight: FontWeight.w800, color: p.primary),
+      ),
+      child: ShaderMask(
+        // Same deliberate peek as the week strip: the book at the edge fades
+        // instead of ending in a hard cut.
+        shaderCallback: (rect) => const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+          stops: [0.0, 0.90, 1.0],
+        ).createShader(rect),
+        blendMode: BlendMode.dstIn,
+        child: SizedBox(
+          height: 132,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: records.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final r = records[i];
+              final total = _num(r, 'pages').toDouble();
+              final read = _num(r, 'readPages').toDouble();
+              final progress = total <= 0
+                  ? 0.0
+                  : (read / total).clamp(0.0, 1.0);
+              return Container(
+                width: 92,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: p.primary.withValues(alpha: 0.06 + progress * 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                  border: BorderDirectional(
+                    start: BorderSide(color: p.primary, width: 5),
                   ),
-                  const Spacer(),
-                  Text(_text(r, 'author'),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _text(r, 'title'),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        height: 1.25,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      _text(r, 'author'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, color: p.ink.withValues(alpha: 0.6))),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 5,
-                            backgroundColor: p.ink.withValues(alpha: 0.08),
-                            valueColor: AlwaysStoppedAnimation<Color>(p.accent),
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: p.ink.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 5,
+                              backgroundColor: p.ink.withValues(alpha: 0.08),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                p.accent,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text('${(progress * 100).round()}%',
-                          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
+                        const SizedBox(width: 6),
+                        Text(
+                          '${(progress * 100).round()}%',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -640,8 +849,7 @@ class _CountdownDial extends StatelessWidget {
     final exams = c.sortedRecords.where((r) {
       final d = _date(r, 'date');
       return d != null && !d.isBefore(DateTime(now.year, now.month, now.day));
-    }).toList()
-      ..sort((a, b) => _date(a, 'date')!.compareTo(_date(b, 'date')!));
+    }).toList()..sort((a, b) => _date(a, 'date')!.compareTo(_date(b, 'date')!));
     if (exams.isEmpty) return const SizedBox.shrink();
     final next = exams.first;
     final date = _date(next, 'date')!;
@@ -653,8 +861,13 @@ class _CountdownDial extends StatelessWidget {
 
     return _SignatureCard(
       title: arabic ? 'العد التنازلي' : 'Countdown',
-      trailing: Text(_text(next, 'subject'),
-          style: TextStyle(fontWeight: FontWeight.w700, color: p.ink.withValues(alpha: 0.6))),
+      trailing: Text(
+        _text(next, 'subject'),
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: p.ink.withValues(alpha: 0.6),
+        ),
+      ),
       child: Row(
         children: [
           SizedBox(
@@ -676,11 +889,21 @@ class _CountdownDial extends StatelessWidget {
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('$days',
-                        style: TextStyle(
-                            fontSize: 30, fontWeight: FontWeight.w900, color: p.primary)),
-                    Text(arabic ? 'يوم' : 'days',
-                        style: TextStyle(fontSize: 11, color: p.ink.withValues(alpha: 0.6))),
+                    Text(
+                      '$days',
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        color: p.primary,
+                      ),
+                    ),
+                    Text(
+                      arabic ? 'يوم' : 'days',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: p.ink.withValues(alpha: 0.6),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -691,14 +914,23 @@ class _CountdownDial extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_text(next, 'title'),
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                Text(
+                  _text(next, 'title'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   arabic
                       ? '$hours ساعة على $topics موضوعاً · ${perTopic.toStringAsFixed(1)} ساعة لكل موضوع'
                       : '$hours h across $topics topics · ${perTopic.toStringAsFixed(1)} h each',
-                  style: TextStyle(fontSize: 12, height: 1.4, color: p.ink.withValues(alpha: 0.7)),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: p.ink.withValues(alpha: 0.7),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 ClipRRect(
@@ -738,7 +970,9 @@ class _WordCardState extends State<_WordCard> {
     final c = widget.c;
     final arabic = widget.arabic;
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final words = c.sortedRecords.where((r) => _text(r, 'word').isNotEmpty).toList();
+    final words = c.sortedRecords
+        .where((r) => _text(r, 'word').isNotEmpty)
+        .toList();
     if (words.isEmpty) return const SizedBox.shrink();
     // The weakest word first: that is the one worth the next minute.
     words.sort((a, b) => _num(a, 'strength').compareTo(_num(b, 'strength')));
@@ -746,15 +980,18 @@ class _WordCardState extends State<_WordCard> {
     final strength = _num(word, 'strength').toInt();
 
     Future<void> rate(int next) async {
-      final copy = Map<String, dynamic>.from(word)..['strength'] = next.clamp(0, 5);
+      final copy = Map<String, dynamic>.from(word)
+        ..['strength'] = next.clamp(0, 5);
       await c.saveRecord(copy);
       if (mounted) setState(() => _revealed = false);
     }
 
     return _SignatureCard(
       title: arabic ? 'بطاقة اليوم' : "Today's card",
-      trailing: Text('${strength + 1}/6',
-          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+      trailing: Text(
+        '${strength + 1}/6',
+        style: TextStyle(fontWeight: FontWeight.w800, color: p.primary),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -766,15 +1003,25 @@ class _WordCardState extends State<_WordCard> {
             ),
             child: Column(
               children: [
-                Text(_text(word, 'word'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 28, fontWeight: FontWeight.w900, color: p.primary)),
+                Text(
+                  _text(word, 'word'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    color: p.primary,
+                  ),
+                ),
                 if (_text(word, 'phonetic').isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(_text(word, 'phonetic'),
-                        style: TextStyle(color: p.ink.withValues(alpha: 0.6), fontSize: 12)),
+                    child: Text(
+                      _text(word, 'phonetic'),
+                      style: TextStyle(
+                        color: p.ink.withValues(alpha: 0.6),
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 const SizedBox(height: 12),
                 if (!_revealed)
@@ -783,18 +1030,23 @@ class _WordCardState extends State<_WordCard> {
                     child: Text(arabic ? 'أظهر المعنى' : 'Show the meaning'),
                   )
                 else ...[
-                  Text(_text(word, 'meaning'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 15, height: 1.5)),
+                  Text(
+                    _text(word, 'meaning'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 15, height: 1.5),
+                  ),
                   if (_text(word, 'example').isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text('“${_text(word, 'example')}”',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontStyle: FontStyle.italic,
-                              color: p.ink.withValues(alpha: 0.7))),
+                      child: Text(
+                        '“${_text(word, 'example')}”',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontStyle: FontStyle.italic,
+                          color: p.ink.withValues(alpha: 0.7),
+                        ),
+                      ),
                     ),
                 ],
               ],
@@ -842,7 +1094,9 @@ class _RubricGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final rows = c.sortedRecords.where((r) => _text(r, 'criterion').isNotEmpty).toList();
+    final rows = c.sortedRecords
+        .where((r) => _text(r, 'criterion').isNotEmpty)
+        .toList();
     if (rows.isEmpty) return const SizedBox.shrink();
     const bands = ['1', '2', '3', '4'];
     double total = 0;
@@ -859,8 +1113,9 @@ class _RubricGrid extends StatelessWidget {
     return _SignatureCard(
       title: arabic ? 'شبكة التقييم' : 'Rubric grid',
       trailing: Text(
-          '${total.toStringAsFixed(1)} / ${maxTotal.toStringAsFixed(0)}',
-          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+        '${total.toStringAsFixed(1)} / ${maxTotal.toStringAsFixed(0)}',
+        style: TextStyle(fontWeight: FontWeight.w800, color: p.primary),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -870,11 +1125,14 @@ class _RubricGrid extends StatelessWidget {
               for (final b in bands)
                 Expanded(
                   child: Center(
-                    child: Text(b,
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: p.ink.withValues(alpha: 0.5))),
+                    child: Text(
+                      b,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: p.ink.withValues(alpha: 0.5),
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -887,10 +1145,15 @@ class _RubricGrid extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 92,
-                    child: Text(_text(r, 'criterion'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      _text(r, 'criterion'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   for (var i = 1; i <= 4; i++)
                     Expanded(
@@ -924,17 +1187,20 @@ class _CardStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final cards = c.sortedRecords.where((r) => _text(r, 'front').isNotEmpty).toList();
+    final cards = c.sortedRecords
+        .where((r) => _text(r, 'front').isNotEmpty)
+        .toList();
     if (cards.isEmpty) return const SizedBox.shrink();
     final shown = cards.take(4).toList();
 
     return _SignatureCard(
       title: arabic ? 'المجموعة' : 'The stack',
       trailing: Text(
-          arabic
-              ? '${cards.length} بطاقة'
-              : '${cards.length} ${cards.length == 1 ? 'card' : 'cards'}',
-          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+        arabic
+            ? '${cards.length} بطاقة'
+            : '${cards.length} ${cards.length == 1 ? 'card' : 'cards'}',
+        style: TextStyle(fontWeight: FontWeight.w800, color: p.primary),
+      ),
       child: SizedBox(
         height: 150,
         child: Stack(
@@ -969,7 +1235,10 @@ class _CardStack extends StatelessWidget {
                           _text(shown[i], 'front'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         if (i == 0)
@@ -978,7 +1247,9 @@ class _CardStack extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontSize: 12, color: p.ink.withValues(alpha: 0.65)),
+                              fontSize: 12,
+                              color: p.ink.withValues(alpha: 0.65),
+                            ),
                           ),
                       ],
                     ),
@@ -991,7 +1262,6 @@ class _CardStack extends StatelessWidget {
     );
   }
 }
-
 
 /// Seating plan: the room itself. Desks laid out in rows and seats, each one
 /// holding a student, with the two rules this job actually has drawn on the
@@ -1070,7 +1340,9 @@ class _RoomGrid extends StatelessWidget {
       trailing: Text(
         warnings == 0
             ? (arabic ? 'لا تحذيرات' : 'No warnings')
-            : (arabic ? '$warnings تحذير' : '$warnings ${warnings == 1 ? 'warning' : 'warnings'}'),
+            : (arabic
+                  ? '$warnings تحذير'
+                  : '$warnings ${warnings == 1 ? 'warning' : 'warnings'}'),
         style: TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 12,
@@ -1130,8 +1402,8 @@ class _RoomGrid extends StatelessWidget {
           Text(
             warnings == 0
                 ? (arabic
-                    ? 'كل الأزواج مفروقة وكل من يحتاج المقدمة في الصفين الأولين.'
-                    : 'Every keep-apart pair is apart, and everyone who needs the front is in the first two rows.')
+                      ? 'كل الأزواج مفروقة وكل من يحتاج المقدمة في الصفين الأولين.'
+                      : 'Every keep-apart pair is apart, and everyone who needs the front is in the first two rows.')
                 : [
                     if (pairCount > 0)
                       arabic
@@ -1141,7 +1413,9 @@ class _RoomGrid extends StatelessWidget {
                       arabic
                           ? '$frontCount يحتاج المقدمة في صف متأخر'
                           : '$frontCount who need the front, seated past row two',
-                    arabic ? 'افتح الفصل لتعديل المقعد.' : 'Open Classes to move a seat.',
+                    arabic
+                        ? 'افتح الفصل لتعديل المقعد.'
+                        : 'Open Classes to move a seat.',
                   ].join(arabic ? '، ' : '. '),
             style: TextStyle(
               fontSize: 12,
