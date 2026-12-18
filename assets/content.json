@@ -1,0 +1,115 @@
+{
+ "chapters": [
+  {
+   "id": "cards",
+   "titleEn": "How a card should work",
+   "titleAr": "كيف يجب أن تعمل البطاقة",
+   "subtitleEn": "Retrieval, not recognition",
+   "subtitleAr": "استرجاع لا تعرف",
+   "items": [
+    {
+     "id": "hide",
+     "titleEn": "Hide the meaning first",
+     "titleAr": "أخفِ المعنى أولاً",
+     "bodyEn": "A card you can see the answer on teaches nothing: the work is the second before you check. The app hides the meaning until you ask for it for exactly that reason.",
+     "bodyAr": "بطاقة ترى جوابها لا تعلّم شيئاً: العمل هو الثانية قبل التحقق. لهذا يخفي التطبيق المعنى حتى تطلبه.",
+     "tasks": [
+      {
+       "id": "t1",
+       "en": "Say the meaning before revealing it",
+       "ar": "قل المعنى قبل إظهاره"
+      }
+     ]
+    },
+    {
+     "id": "sentence",
+     "titleEn": "Keep the sentence you met it in",
+     "titleAr": "احفظ الجملة التي قابلتها فيها",
+     "bodyEn": "A word learned in its own sentence comes back with the sentence attached. A word learned from a list comes back as a list item and leaves the same way.",
+     "bodyAr": "الكلمة تُعلَّم في جملتها تعود ومعه الجملة. والكلمة من قائمة تعود كبند في قائمة وتخرج كذلك.",
+     "tasks": [
+      {
+       "id": "t1",
+       "en": "Write one real sentence per word",
+       "ar": "اكتب جملة حقيقية لكل كلمة"
+      }
+     ]
+    },
+    {
+     "id": "fewer",
+     "titleEn": "Fewer words, more often",
+     "titleAr": "كلمات أقل ومرات أكثر",
+     "bodyEn": "Ten words reviewed five times beat fifty words reviewed once. The strength number exists so the weakest words come back first instead of the newest.",
+     "bodyAr": "عشر كلمات روجعت خمس مرات أفضل من خمسين روجعت مرة. ورقم القوة موجود لتعود أضعف الكلمات أولاً لا الأحدث.",
+     "tasks": [
+      {
+       "id": "t1",
+       "en": "Review the weakest five today",
+       "ar": "راجع أضعف خمس كلمات اليوم"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "use",
+   "titleEn": "From notebook to use",
+   "titleAr": "من الدفتر إلى الاستخدام",
+   "subtitleEn": "A word you never use is a word you lose",
+   "subtitleAr": "كلمة لا تستخدمها كلمة تخسرها",
+   "items": [
+    {
+     "id": "write",
+     "titleEn": "Write it once in your own work",
+     "titleAr": "اكتبها مرة في عملك",
+     "bodyEn": "Use the word in a paragraph you actually hand in within a week of learning it. One real use does more than five reviews.",
+     "bodyAr": "استخدم الكلمة في فقرة تسلّمها فعلاً خلال أسبوع من تعلمها. استخدام واحد حقيقي يفعل أكثر من خمس مراجعات.",
+     "tasks": [
+      {
+       "id": "t1",
+       "en": "Put three new words into this week's writing",
+       "ar": "ضع ثلاث كلمات جديدة في كتابة هذا الأسبوع"
+      }
+     ]
+    },
+    {
+     "id": "confuse",
+     "titleEn": "Record the twin",
+     "titleAr": "سجّل الكلمة المتشابهة",
+     "bodyEn": "Words are usually lost to a near-twin, not to forgetting: affect and effect, imply and infer. Write the twin in the note and the card stops being a coin toss.",
+     "bodyAr": "تُفقد الكلمات عادة بسبب شبيه لا بسبب النسيان: تأثّر وتأثير، يستلزم ويستنتج. اكتب الشبيه في الملاحظة تتوقف البطاقة عن كونها رمي عملة.",
+     "tasks": [
+      {
+       "id": "t1",
+       "en": "Add the twin for one confusing word",
+       "ar": "أضف الشبيه لكلمة مربكة واحدة"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "records",
+   "titleEn": "Your words stay yours",
+   "titleAr": "كلماتك تبقى لك",
+   "subtitleEn": "No account, no sync, no ads in the card",
+   "subtitleAr": "لا حساب ولا مزامنة ولا إعلان في البطاقة",
+   "items": [
+    {
+     "id": "local",
+     "titleEn": "On this device, exportable",
+     "titleAr": "على هذا الجهاز وقابلة للتصدير",
+     "bodyEn": "Words and meanings stay on this phone. Export CSV or PDF when you want a printable deck or a record for a course.",
+     "bodyAr": "الكلمات والمعاني تبقى على هذا الهاتف. صدّر CSV أو PDF حين تريد بطاقات للطباعة أو سجلاً لمقرر.",
+     "tasks": [
+      {
+       "id": "t1",
+       "en": "Export the notebook once a month",
+       "ar": "صدّر الدفتر مرة شهرياً"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

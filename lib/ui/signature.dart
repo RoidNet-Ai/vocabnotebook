@@ -1,0 +1,991 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/theme.dart';
+import '../data/store.dart';
+
+/// The one screen an app has and no other does.
+///
+/// Each app names its own signature in `assets/spec.json` ("signature"), and
+/// this file builds it from that app's own records and fields. An app without a
+/// signature gets nothing extra: the engine's home surface is the default, not
+/// the fallback that hides a missing screen.
+Widget? signatureBlock(AppController c, BuildContext context) {
+  final arabic = c.arabic;
+  switch (c.spec.signature) {
+    case 'registergrid':
+      return _RegisterGrid(c: c, arabic: arabic);
+    case 'reportcard':
+      return _ReportCard(c: c, arabic: arabic);
+    case 'weekgrid':
+      return _WeekGrid(c: c, arabic: arabic);
+    case 'plantimeline':
+      return _PlanTimeline(c: c, arabic: arabic);
+    case 'referencepreview':
+      return _ReferencePreview(c: c, arabic: arabic);
+    case 'shelf':
+      return _Shelf(c: c, arabic: arabic);
+    case 'countdowndial':
+      return _CountdownDial(c: c, arabic: arabic);
+    case 'wordcard':
+      return _WordCard(c: c, arabic: arabic);
+    case 'rubricgrid':
+      return _RubricGrid(c: c, arabic: arabic);
+    case 'cardstack':
+      return _CardStack(c: c, arabic: arabic);
+    default:
+      return null;
+  }
+}
+
+String _dot(String value) => value.isEmpty ? '' : '$value.';
+
+String _text(Map<String, dynamic> record, String field) =>
+    '${record[field] ?? ''}'.trim();
+
+num _num(Map<String, dynamic> record, String field) {
+  final v = record[field];
+  if (v is num) return v;
+  return num.tryParse('$v') ?? 0;
+}
+
+DateTime? _date(Map<String, dynamic> record, String field) {
+  final raw = _text(record, field);
+  if (raw.isEmpty) return null;
+  return DateTime.tryParse(raw);
+}
+
+class _SignatureCard extends StatelessWidget {
+  const _SignatureCard({required this.title, required this.child, this.trailing});
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(title,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800)),
+                ),
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: 10),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Attendance: today's register as a grid of students, one tap per status.
+/// This is the screen a teacher photographs instead of explaining the app.
+class _RegisterGrid extends StatefulWidget {
+  const _RegisterGrid({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  State<_RegisterGrid> createState() => _RegisterGridState();
+}
+
+class _RegisterGridState extends State<_RegisterGrid> {
+  static const _cycle = ['present', 'late', 'absent', 'excused'];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final arabic = widget.arabic;
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final records = c.sortedRecords;
+    if (records.isEmpty) return const SizedBox.shrink();
+
+    // The newest date in the register is the register being taken.
+    DateTime? newest;
+    for (final r in records) {
+      final d = _date(r, 'date');
+      if (d != null && (newest == null || d.isAfter(newest))) newest = d;
+    }
+    final today = records.where((r) {
+      final d = _date(r, 'date');
+      return newest != null && d != null && d.year == newest.year && d.month == newest.month && d.day == newest.day;
+    }).toList();
+    if (today.isEmpty) return const SizedBox.shrink();
+    final klass = _text(today.first, 'class');
+
+    String label(String status) => switch (status) {
+          'present' => arabic ? 'حاضر' : 'Present',
+          'late' => arabic ? 'متأخر' : 'Late',
+          'absent' => arabic ? 'غائب' : 'Absent',
+          'excused' => arabic ? 'بعذر' : 'Excused',
+          _ => status,
+        };
+
+    Color colour(String status) => switch (status) {
+          'present' => p.primary,
+          'late' => p.accent,
+          'absent' => const Color(0xFFB3261E),
+          _ => p.ink.withValues(alpha: 0.45),
+        };
+
+    return _SignatureCard(
+      title: arabic ? 'سجل اليوم' : "Today's register",
+      trailing: Text(klass,
+          style: TextStyle(fontWeight: FontWeight.w700, color: p.ink.withValues(alpha: 0.6))),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final r in today)
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () async {
+                final current = _text(r, 'status');
+                final next = _cycle[(_cycle.indexOf(current) + 1) % _cycle.length];
+                final copy = Map<String, dynamic>.from(r)..['status'] = next;
+                await c.saveRecord(copy);
+                if (mounted) setState(() {});
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: colour(_text(r, 'status')).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: colour(_text(r, 'status')), width: 1.4),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_text(r, 'student'),
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    const SizedBox(height: 2),
+                    Text(label(_text(r, 'status')),
+                        style: TextStyle(
+                            fontSize: 12, color: colour(_text(r, 'status')), fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gradebook: a report card for the first student, weighted by category.
+class _ReportCard extends StatelessWidget {
+  const _ReportCard({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final records = c.sortedRecords.where((r) => _text(r, 'student').isNotEmpty).toList();
+    if (records.isEmpty) return const SizedBox.shrink();
+    final student = _text(records.first, 'student');
+    final mine = records.where((r) => _text(r, 'student') == student).toList();
+
+    String categoryLabel(String id) {
+      final f = c.spec.fields.where((x) => x.id == 'category').toList();
+      if (f.isNotEmpty) {
+        for (final o in f.first.options) {
+          if (o.id == id) return o.label(arabic);
+        }
+      }
+      return id;
+    }
+
+    final byCategory = <String, List<double>>{};
+    for (final r in mine) {
+      final outOf = _num(r, 'outOf');
+      if (outOf <= 0) continue;
+      final pct = _num(r, 'score') / outOf * 100;
+      final key = _text(r, 'category').isEmpty ? 'other' : _text(r, 'category');
+      byCategory.putIfAbsent(key, () => <double>[]).add(pct);
+    }
+    final weights = <String, double>{};
+    for (final r in mine) {
+      final key = _text(r, 'category').isEmpty ? 'other' : _text(r, 'category');
+      final w = _num(r, 'weight').toDouble();
+      if (w > 0) weights[key] = w;
+    }
+    double totalWeight = weights.values.fold(0, (a, b) => a + b);
+    if (totalWeight <= 0) totalWeight = byCategory.length.toDouble();
+    double weighted = 0;
+    byCategory.forEach((key, list) {
+      final avg = list.reduce((a, b) => a + b) / list.length;
+      final w = weights[key] ?? 1;
+      weighted += avg * w;
+    });
+    final finalPct = totalWeight == 0 ? 0.0 : weighted / totalWeight;
+
+    return _SignatureCard(
+      title: arabic ? 'بطاقة الطالب' : 'Report card',
+      trailing: Text(student,
+          style: TextStyle(fontWeight: FontWeight.w700, color: p.ink.withValues(alpha: 0.6))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('${finalPct.toStringAsFixed(1)}%',
+                  style: TextStyle(
+                      fontSize: 34, fontWeight: FontWeight.w900, color: p.primary)),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(arabic ? 'الدرجة الموزونة' : 'weighted grade',
+                    style: TextStyle(color: p.ink.withValues(alpha: 0.6), fontSize: 12)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final entry in byCategory.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(categoryLabel(entry.key),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                      Text('${(entry.value.reduce((a, b) => a + b) / entry.value.length).toStringAsFixed(0)}%',
+                          style: const TextStyle(fontSize: 12)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: (entry.value.reduce((a, b) => a + b) / entry.value.length / 100).clamp(0, 1),
+                      minHeight: 8,
+                      backgroundColor: p.ink.withValues(alpha: 0.08),
+                      valueColor: AlwaysStoppedAnimation<Color>(p.primary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lesson planner: the week as a grid, one column per weekday.
+class _WeekGrid extends StatelessWidget {
+  const _WeekGrid({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final records = c.sortedRecords.where((r) => _date(r, 'date') != null).toList();
+    if (records.isEmpty) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final monday = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+    final days = List.generate(7, (i) => monday.add(Duration(days: i)));
+    const namesEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const namesAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+
+    return _SignatureCard(
+      title: arabic ? 'أسبوعي' : 'This week',
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < 7; i++)
+              Container(
+                width: 118,
+                margin: const EdgeInsetsDirectional.only(end: 8),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: p.ink.withValues(alpha: 0.04),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(arabic ? namesAr[i] : namesEn[i],
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    for (final r in records.where((r) {
+                      final d = _date(r, 'date');
+                      return d != null &&
+                          d.year == days[i].year &&
+                          d.month == days[i].month &&
+                          d.day == days[i].day;
+                    }))
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: p.primary.withValues(alpha: c.isDone(r) ? 0.2 : 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${_text(r, 'klass')} · ${_text(r, 'topic')}',
+                          style: const TextStyle(fontSize: 11, height: 1.3),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Study planner: today's plan as a timeline, with the countdown beside it.
+class _PlanTimeline extends StatelessWidget {
+  const _PlanTimeline({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final records = c.sortedRecords.where((r) => !c.isDone(r)).toList();
+    if (records.isEmpty) return const SizedBox.shrink();
+    final hours = records.fold<double>(0, (a, r) => a + _num(r, 'hours').toDouble());
+
+    return _SignatureCard(
+      title: arabic ? 'خطة اليوم' : "Today's plan",
+      trailing: Text('${hours.toStringAsFixed(1)} ${arabic ? 'ساعة' : 'h'}',
+          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+      child: Column(
+        children: [
+          for (final r in records.take(6))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    margin: const EdgeInsets.only(top: 5),
+                    decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_text(r, 'topic'),
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                        Text(
+                          '${_text(r, 'subject')} · ${_num(r, 'hours')} ${arabic ? 'ساعة' : 'h'}',
+                          style: TextStyle(
+                              fontSize: 12, color: p.ink.withValues(alpha: 0.6)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Citation: the same reference in three styles, side by side, with a copy
+/// button that puts the whole list on the clipboard.
+class _ReferencePreview extends StatefulWidget {
+  const _ReferencePreview({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  State<_ReferencePreview> createState() => _ReferencePreviewState();
+}
+
+class _ReferencePreviewState extends State<_ReferencePreview> {
+  int _style = 0;
+
+  static const _styles = ['APA 7', 'MLA 9', 'Harvard'];
+
+  String _format(Map<String, dynamic> r, int style) {
+    final author = _text(r, 'author');
+    final title = _text(r, 'title');
+    final year = _text(r, 'year');
+    final publisher = _text(r, 'publisher');
+    final url = _text(r, 'url');
+    switch (style) {
+      case 1: // MLA 9
+        final parts = <String>[
+          if (author.isNotEmpty) '$author.',
+          if (title.isNotEmpty) '"""$title""".',
+          if (publisher.isNotEmpty) '$publisher,',
+          if (year.isNotEmpty) '$year.',
+          if (url.isNotEmpty) '$url.',
+        ];
+        return parts.join(' ');
+      case 2: // Harvard
+        final parts = <String>[
+          if (author.isNotEmpty) author,
+          if (year.isNotEmpty) '($year)',
+          _dot(title),
+          _dot(publisher),
+          if (url.isNotEmpty) 'Available at: $url',
+        ];
+        return parts.join(' ').trim();
+      default: // APA 7
+        final parts = <String>[
+          if (author.isNotEmpty) author,
+          if (year.isNotEmpty) '($year).',
+          _dot(title),
+          _dot(publisher),
+          if (url.isNotEmpty) url,
+        ];
+        return parts.join(' ').trim();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final arabic = widget.arabic;
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final records = c.sortedRecords.where((r) => _text(r, 'title').isNotEmpty).toList();
+    if (records.isEmpty) return const SizedBox.shrink();
+    final reference = records.first;
+
+    return _SignatureCard(
+      title: arabic ? 'المرجع كما سيُنسخ' : 'The reference as it will be pasted',
+      trailing: Text(_text(reference, 'type').isEmpty ? 'book' : _text(reference, 'type'),
+          style: TextStyle(fontWeight: FontWeight.w700, color: p.ink.withValues(alpha: 0.6))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (var i = 0; i < _styles.length; i++)
+                ChoiceChip(
+                  label: Text(_styles[i]),
+                  selected: _style == i,
+                  onSelected: (_) => setState(() => _style = i),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: p.ink.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: p.ink.withValues(alpha: 0.08)),
+            ),
+            child: Text(
+              _format(reference, _style),
+              style: const TextStyle(fontSize: 14, height: 1.5),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  final all = records.map((r) => _format(r, _style)).toList()
+                    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+                  Clipboard.setData(ClipboardData(text: all.join('\n\n')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(arabic
+                          ? 'نُسخت القائمة كاملة (${all.length})'
+                          : 'Copied the whole list (${all.length})'),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.copy_all, size: 18),
+                label: Text(arabic ? 'انسخ القائمة' : 'Copy list'),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                  arabic
+                      ? '${records.length} مصدر'
+                      : '${records.length} ${records.length == 1 ? 'source' : 'sources'}',
+                  style: TextStyle(color: p.ink.withValues(alpha: 0.6), fontSize: 12)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reading log: the shelf. Each book as a spine with a progress ring, so a
+/// reader sees what is half-read instead of a list of rows.
+class _Shelf extends StatelessWidget {
+  const _Shelf({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final records = c.sortedRecords.where((r) => _text(r, 'title').isNotEmpty).toList();
+    if (records.isEmpty) return const SizedBox.shrink();
+    return _SignatureCard(
+      title: arabic ? 'رفّي' : 'My shelf',
+      trailing: Text(
+          arabic
+              ? '${records.length} كتاب'
+              : '${records.length} ${records.length == 1 ? 'book' : 'books'}',
+          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+      child: SizedBox(
+        height: 132,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: records.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (context, i) {
+            final r = records[i];
+            final total = _num(r, 'pages').toDouble();
+            final read = _num(r, 'readPages').toDouble();
+            final progress = total <= 0 ? 0.0 : (read / total).clamp(0.0, 1.0);
+            return Container(
+              width: 92,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: p.primary.withValues(alpha: 0.06 + progress * 0.18),
+                borderRadius: BorderRadius.circular(10),
+                border: BorderDirectional(
+                  start: BorderSide(color: p.primary, width: 5),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _text(r, 'title'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.25),
+                  ),
+                  const Spacer(),
+                  Text(_text(r, 'author'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, color: p.ink.withValues(alpha: 0.6))),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 5,
+                            backgroundColor: p.ink.withValues(alpha: 0.08),
+                            valueColor: AlwaysStoppedAnimation<Color>(p.accent),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text('${(progress * 100).round()}%',
+                          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Exam countdown: one dial for the nearest exam, with the hours it still needs
+/// under it. A student screenshots this and puts it on a lock screen.
+class _CountdownDial extends StatelessWidget {
+  const _CountdownDial({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final now = DateTime.now();
+    final exams = c.sortedRecords.where((r) {
+      final d = _date(r, 'date');
+      return d != null && !d.isBefore(DateTime(now.year, now.month, now.day));
+    }).toList()
+      ..sort((a, b) => _date(a, 'date')!.compareTo(_date(b, 'date')!));
+    if (exams.isEmpty) return const SizedBox.shrink();
+    final next = exams.first;
+    final date = _date(next, 'date')!;
+    final days = date.difference(DateTime(now.year, now.month, now.day)).inDays;
+    final hours = _num(next, 'hoursNeeded').toDouble();
+    final topics = _num(next, 'topics').toDouble();
+    final perTopic = topics > 0 ? hours / topics : 0.0;
+    final fraction = days <= 0 ? 1.0 : (1 - (days / 60)).clamp(0.05, 1.0);
+
+    return _SignatureCard(
+      title: arabic ? 'العد التنازلي' : 'Countdown',
+      trailing: Text(_text(next, 'subject'),
+          style: TextStyle(fontWeight: FontWeight.w700, color: p.ink.withValues(alpha: 0.6))),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 96,
+            height: 96,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 96,
+                  height: 96,
+                  child: CircularProgressIndicator(
+                    value: fraction,
+                    strokeWidth: 9,
+                    backgroundColor: p.ink.withValues(alpha: 0.08),
+                    valueColor: AlwaysStoppedAnimation<Color>(p.accent),
+                  ),
+                ),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('$days',
+                        style: TextStyle(
+                            fontSize: 30, fontWeight: FontWeight.w900, color: p.primary)),
+                    Text(arabic ? 'يوم' : 'days',
+                        style: TextStyle(fontSize: 11, color: p.ink.withValues(alpha: 0.6))),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_text(next, 'title'),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 6),
+                Text(
+                  arabic
+                      ? '$hours ساعة على $topics موضوعاً · ${perTopic.toStringAsFixed(1)} ساعة لكل موضوع'
+                      : '$hours h across $topics topics · ${perTopic.toStringAsFixed(1)} h each',
+                  style: TextStyle(fontSize: 12, height: 1.4, color: p.ink.withValues(alpha: 0.7)),
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: topics > 0 ? (1 - (days / 60)).clamp(0.0, 1.0) : 0,
+                    minHeight: 6,
+                    backgroundColor: p.ink.withValues(alpha: 0.08),
+                    valueColor: AlwaysStoppedAnimation<Color>(p.primary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Vocabulary notebook: one word card, hidden meaning, three buttons that move
+/// the word's strength. Review is the app's job, not a list of rows.
+class _WordCard extends StatefulWidget {
+  const _WordCard({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  State<_WordCard> createState() => _WordCardState();
+}
+
+class _WordCardState extends State<_WordCard> {
+  bool _revealed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final arabic = widget.arabic;
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final words = c.sortedRecords.where((r) => _text(r, 'word').isNotEmpty).toList();
+    if (words.isEmpty) return const SizedBox.shrink();
+    // The weakest word first: that is the one worth the next minute.
+    words.sort((a, b) => _num(a, 'strength').compareTo(_num(b, 'strength')));
+    final word = words.first;
+    final strength = _num(word, 'strength').toInt();
+
+    Future<void> rate(int next) async {
+      final copy = Map<String, dynamic>.from(word)..['strength'] = next.clamp(0, 5);
+      await c.saveRecord(copy);
+      if (mounted) setState(() => _revealed = false);
+    }
+
+    return _SignatureCard(
+      title: arabic ? 'بطاقة اليوم' : "Today's card",
+      trailing: Text('${strength + 1}/6',
+          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+            decoration: BoxDecoration(
+              color: p.primary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              children: [
+                Text(_text(word, 'word'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 28, fontWeight: FontWeight.w900, color: p.primary)),
+                if (_text(word, 'phonetic').isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(_text(word, 'phonetic'),
+                        style: TextStyle(color: p.ink.withValues(alpha: 0.6), fontSize: 12)),
+                  ),
+                const SizedBox(height: 12),
+                if (!_revealed)
+                  OutlinedButton(
+                    onPressed: () => setState(() => _revealed = true),
+                    child: Text(arabic ? 'أظهر المعنى' : 'Show the meaning'),
+                  )
+                else ...[
+                  Text(_text(word, 'meaning'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 15, height: 1.5)),
+                  if (_text(word, 'example').isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('“${_text(word, 'example')}”',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontStyle: FontStyle.italic,
+                              color: p.ink.withValues(alpha: 0.7))),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_revealed)
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => rate(strength - 1),
+                    child: Text(arabic ? 'أعد' : 'Again'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.tonal(
+                    onPressed: () => rate(strength + 1),
+                    child: Text(arabic ? 'جيد' : 'Good'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => rate(strength + 2),
+                    child: Text(arabic ? 'سهل' : 'Easy'),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Rubric: the grid itself. Criteria down the side, four bands across, and the
+/// weighted total under it. A teacher marks on the grid, not in a list.
+class _RubricGrid extends StatelessWidget {
+  const _RubricGrid({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final rows = c.sortedRecords.where((r) => _text(r, 'criterion').isNotEmpty).toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+    const bands = ['1', '2', '3', '4'];
+    double total = 0;
+    double weightSum = 0;
+    for (final r in rows) {
+      final level = _num(r, 'level').toDouble().clamp(1, 4);
+      final weight = _num(r, 'weight').toDouble();
+      final w = weight > 0 ? weight : 1;
+      total += level * w;
+      weightSum += w;
+    }
+    final maxTotal = weightSum * 4;
+
+    return _SignatureCard(
+      title: arabic ? 'شبكة التقييم' : 'Rubric grid',
+      trailing: Text(
+          '${total.toStringAsFixed(1)} / ${maxTotal.toStringAsFixed(0)}',
+          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const SizedBox(width: 92),
+              for (final b in bands)
+                Expanded(
+                  child: Center(
+                    child: Text(b,
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: p.ink.withValues(alpha: 0.5))),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 92,
+                    child: Text(_text(r, 'criterion'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  ),
+                  for (var i = 1; i <= 4; i++)
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: _num(r, 'level').toInt() == i
+                              ? p.primary.withValues(alpha: 0.85)
+                              : p.ink.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Flashcards: the stack. Cards lie on top of each other with the next review
+/// under them, so a deck looks like a deck instead of a table.
+class _CardStack extends StatelessWidget {
+  const _CardStack({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final cards = c.sortedRecords.where((r) => _text(r, 'front').isNotEmpty).toList();
+    if (cards.isEmpty) return const SizedBox.shrink();
+    final shown = cards.take(4).toList();
+
+    return _SignatureCard(
+      title: arabic ? 'المجموعة' : 'The stack',
+      trailing: Text(
+          arabic
+              ? '${cards.length} بطاقة'
+              : '${cards.length} ${cards.length == 1 ? 'card' : 'cards'}',
+          style: TextStyle(fontWeight: FontWeight.w800, color: p.primary)),
+      child: SizedBox(
+        height: 150,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            for (var i = shown.length - 1; i >= 0; i--)
+              Transform.rotate(
+                angle: (i - 1.5) * 0.035,
+                child: Transform.translate(
+                  offset: Offset(0, i * 6.0),
+                  child: Container(
+                    width: 240,
+                    height: 118,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: i == 0 ? p.paper : p.paper.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: p.ink.withValues(alpha: 0.12)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: p.ink.withValues(alpha: 0.08),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _text(shown[i], 'front'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                        ),
+                        const SizedBox(height: 6),
+                        if (i == 0)
+                          Text(
+                            _text(shown[i], 'back'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12, color: p.ink.withValues(alpha: 0.65)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

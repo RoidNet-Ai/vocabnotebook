@@ -1,0 +1,376 @@
+{
+ "id": "vocabnotebook",
+ "package": "com.roidnet.vocabnotebook",
+ "nameEn": "Vocabulary Notebook: Words",
+ "nameAr": "دفتر المفردات: كلمات",
+ "shortNameEn": "Vocabulary",
+ "taglineEn": "Every new word, its meaning, and one card at a time",
+ "taglineAr": "كل كلمة جديدة ومعناها، وبطاقة واحدة في كل مرة",
+ "descriptionEn": "A vocabulary notebook: the word, its meaning, an example, and a card that comes back until it is learned. Offline, no account, Arabic and English.",
+ "readmeEn": "Add the words you meet, with a meaning and the sentence you found them in. The card screen shows the weakest word first, hides the meaning until you ask, and moves the word's strength when you rate it. Built for a reader building a working vocabulary: no account, no server, no analytics.",
+ "signature": "wordcard",
+ "motif": "cards",
+ "homeVariant": "stack",
+ "defaultCurrency": "USD",
+ "freeLimit": 25,
+ "private": true,
+ "palette": {
+  "paper": "#F6F8F4",
+  "ink": "#16211C",
+  "primary": "#256D5B",
+  "accent": "#C9762C"
+ },
+ "record": {
+  "oneEn": "Word",
+  "oneAr": "كلمة",
+  "manyEn": "Words",
+  "manyAr": "كلمات",
+  "titleField": "word",
+  "amountField": "strength",
+  "dateField": "added",
+  "groupField": "deck",
+  "doneField": "mastered"
+ },
+ "fields": [
+  {
+   "id": "word",
+   "type": "text",
+   "labelEn": "Word",
+   "labelAr": "الكلمة",
+   "required": true
+  },
+  {
+   "id": "meaning",
+   "type": "text",
+   "labelEn": "Meaning",
+   "labelAr": "المعنى",
+   "required": true,
+   "hintEn": "In your own words",
+   "hintAr": "بكلماتك"
+  },
+  {
+   "id": "example",
+   "type": "text",
+   "labelEn": "Example sentence",
+   "labelAr": "جملة مثال",
+   "hintEn": "The sentence you met it in",
+   "hintAr": "الجملة التي قابلتها فيها"
+  },
+  {
+   "id": "phonetic",
+   "type": "text",
+   "labelEn": "Pronunciation",
+   "labelAr": "النطق",
+   "hintEn": "Stress the syllable",
+   "hintAr": "شدد المقطع"
+  },
+  {
+   "id": "deck",
+   "type": "choice",
+   "labelEn": "Deck",
+   "labelAr": "المجموعة",
+   "options": [
+    {
+     "id": "reading",
+     "en": "From reading",
+     "ar": "من القراءة"
+    },
+    {
+     "id": "listening",
+     "en": "From listening",
+     "ar": "من الاستماع"
+    },
+    {
+     "id": "class",
+     "en": "From class",
+     "ar": "من الدرس"
+    },
+    {
+     "id": "exam",
+     "en": "For an exam",
+     "ar": "للامتحان"
+    }
+   ]
+  },
+  {
+   "id": "added",
+   "type": "date",
+   "labelEn": "Added",
+   "labelAr": "أُضيفت"
+  },
+  {
+   "id": "strength",
+   "type": "number",
+   "labelEn": "Strength",
+   "labelAr": "القوة",
+   "hintEn": "0 new, 5 known",
+   "hintAr": "٠ جديدة، ٥ معروفة"
+  },
+  {
+   "id": "mastered",
+   "type": "bool",
+   "labelEn": "Mastered",
+   "labelAr": "متقنة"
+  },
+  {
+   "id": "notes",
+   "type": "text",
+   "labelEn": "Note",
+   "labelAr": "ملاحظة",
+   "hintEn": "A word it is confused with",
+   "hintAr": "كلمة تُخلط بها"
+  }
+ ],
+ "tools": [
+  {
+   "id": "perday",
+   "titleEn": "Words a day to finish a list",
+   "titleAr": "كلمات يومياً لإتمام قائمة",
+   "bodyEn": "Words left divided by the days you have.",
+   "bodyAr": "الكلمات المتبقية مقسومة على الأيام المتاحة.",
+   "inputs": [
+    {
+     "id": "words",
+     "labelEn": "Words left",
+     "labelAr": "كلمات متبقية",
+     "type": "number"
+    },
+    {
+     "id": "days",
+     "labelEn": "Days",
+     "labelAr": "أيام",
+     "type": "number"
+    }
+   ],
+   "formula": "divide",
+   "resultLabelEn": "Words a day",
+   "resultLabelAr": "كلمات يومياً",
+   "unit": "number",
+   "noteEn": "Twenty new words a day is a ceiling, not a target.",
+   "noteAr": "عشرون كلمة جديدة يومياً حد أقصى لا هدف."
+  },
+  {
+   "id": "known",
+   "titleEn": "Known share",
+   "titleAr": "نسبة المتقن",
+   "bodyEn": "Mastered words as a percentage of the notebook.",
+   "bodyAr": "الكلمات المتقنة كنسبة من الدفتر.",
+   "inputs": [
+    {
+     "id": "mastered",
+     "labelEn": "Mastered",
+     "labelAr": "متقنة",
+     "type": "number"
+    },
+    {
+     "id": "total",
+     "labelEn": "Total words",
+     "labelAr": "مجموع الكلمات",
+     "type": "number"
+    }
+   ],
+   "formula": "yield",
+   "resultLabelEn": "Percent",
+   "resultLabelAr": "النسبة",
+   "unit": "number",
+   "noteEn": "Count a word known only if you used it, not if you recognised it.",
+   "noteAr": "احسب الكلمة معروفة فقط إن استخدمتها، لا إن عرفتها عند رؤيتها."
+  },
+  {
+   "id": "reviews",
+   "titleEn": "Reviews before an exam",
+   "titleAr": "مراجعات قبل الامتحان",
+   "bodyEn": "Words times the reviews each one needs.",
+   "bodyAr": "الكلمات مضروبة في المراجعات التي تحتاجها كل كلمة.",
+   "inputs": [
+    {
+     "id": "words",
+     "labelEn": "Words",
+     "labelAr": "الكلمات",
+     "type": "number"
+    },
+    {
+     "id": "reviews",
+     "labelEn": "Reviews each",
+     "labelAr": "مراجعات لكل كلمة",
+     "type": "number"
+    }
+   ],
+   "formula": "multiply",
+   "resultLabelEn": "Reviews",
+   "resultLabelAr": "مراجعات",
+   "unit": "number",
+   "noteEn": "Spaced over days, not crammed into one night.",
+   "noteAr": "موزعة على أيام لا محشورة في ليلة."
+  },
+  {
+   "id": "minutes",
+   "titleEn": "Minutes to review",
+   "titleAr": "دقائق للمراجعة",
+   "bodyEn": "Reviews times the seconds each one takes, in minutes.",
+   "bodyAr": "المراجعات مضروبة في ثواني كل مراجعة، بالدقائق.",
+   "inputs": [
+    {
+     "id": "reviews",
+     "labelEn": "Reviews",
+     "labelAr": "المراجعات",
+     "type": "number"
+    },
+    {
+     "id": "seconds",
+     "labelEn": "Seconds each",
+     "labelAr": "ثوانٍ لكل مراجعة",
+     "type": "number"
+    }
+   ],
+   "formula": "multiply",
+   "factor": 0.0166667,
+   "resultLabelEn": "Minutes",
+   "resultLabelAr": "دقائق",
+   "unit": "number",
+   "noteEn": "Fifteen seconds a card is realistic; a minute a card is not.",
+   "noteAr": "خمس عشرة ثانية للبطاقة واقعية؛ الدقيقة ليست كذلك."
+  }
+ ],
+ "content": {
+  "chapters": [
+   {
+    "id": "cards",
+    "titleEn": "How a card should work",
+    "titleAr": "كيف يجب أن تعمل البطاقة",
+    "subtitleEn": "Retrieval, not recognition",
+    "subtitleAr": "استرجاع لا تعرف",
+    "items": [
+     {
+      "id": "hide",
+      "titleEn": "Hide the meaning first",
+      "titleAr": "أخفِ المعنى أولاً",
+      "bodyEn": "A card you can see the answer on teaches nothing: the work is the second before you check. The app hides the meaning until you ask for it for exactly that reason.",
+      "bodyAr": "بطاقة ترى جوابها لا تعلّم شيئاً: العمل هو الثانية قبل التحقق. لهذا يخفي التطبيق المعنى حتى تطلبه.",
+      "tasks": [
+       {
+        "id": "t1",
+        "en": "Say the meaning before revealing it",
+        "ar": "قل المعنى قبل إظهاره"
+       }
+      ]
+     },
+     {
+      "id": "sentence",
+      "titleEn": "Keep the sentence you met it in",
+      "titleAr": "احفظ الجملة التي قابلتها فيها",
+      "bodyEn": "A word learned in its own sentence comes back with the sentence attached. A word learned from a list comes back as a list item and leaves the same way.",
+      "bodyAr": "الكلمة تُعلَّم في جملتها تعود ومعه الجملة. والكلمة من قائمة تعود كبند في قائمة وتخرج كذلك.",
+      "tasks": [
+       {
+        "id": "t1",
+        "en": "Write one real sentence per word",
+        "ar": "اكتب جملة حقيقية لكل كلمة"
+       }
+      ]
+     },
+     {
+      "id": "fewer",
+      "titleEn": "Fewer words, more often",
+      "titleAr": "كلمات أقل ومرات أكثر",
+      "bodyEn": "Ten words reviewed five times beat fifty words reviewed once. The strength number exists so the weakest words come back first instead of the newest.",
+      "bodyAr": "عشر كلمات روجعت خمس مرات أفضل من خمسين روجعت مرة. ورقم القوة موجود لتعود أضعف الكلمات أولاً لا الأحدث.",
+      "tasks": [
+       {
+        "id": "t1",
+        "en": "Review the weakest five today",
+        "ar": "راجع أضعف خمس كلمات اليوم"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "use",
+    "titleEn": "From notebook to use",
+    "titleAr": "من الدفتر إلى الاستخدام",
+    "subtitleEn": "A word you never use is a word you lose",
+    "subtitleAr": "كلمة لا تستخدمها كلمة تخسرها",
+    "items": [
+     {
+      "id": "write",
+      "titleEn": "Write it once in your own work",
+      "titleAr": "اكتبها مرة في عملك",
+      "bodyEn": "Use the word in a paragraph you actually hand in within a week of learning it. One real use does more than five reviews.",
+      "bodyAr": "استخدم الكلمة في فقرة تسلّمها فعلاً خلال أسبوع من تعلمها. استخدام واحد حقيقي يفعل أكثر من خمس مراجعات.",
+      "tasks": [
+       {
+        "id": "t1",
+        "en": "Put three new words into this week's writing",
+        "ar": "ضع ثلاث كلمات جديدة في كتابة هذا الأسبوع"
+       }
+      ]
+     },
+     {
+      "id": "confuse",
+      "titleEn": "Record the twin",
+      "titleAr": "سجّل الكلمة المتشابهة",
+      "bodyEn": "Words are usually lost to a near-twin, not to forgetting: affect and effect, imply and infer. Write the twin in the note and the card stops being a coin toss.",
+      "bodyAr": "تُفقد الكلمات عادة بسبب شبيه لا بسبب النسيان: تأثّر وتأثير، يستلزم ويستنتج. اكتب الشبيه في الملاحظة تتوقف البطاقة عن كونها رمي عملة.",
+      "tasks": [
+       {
+        "id": "t1",
+        "en": "Add the twin for one confusing word",
+        "ar": "أضف الشبيه لكلمة مربكة واحدة"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "records",
+    "titleEn": "Your words stay yours",
+    "titleAr": "كلماتك تبقى لك",
+    "subtitleEn": "No account, no sync, no ads in the card",
+    "subtitleAr": "لا حساب ولا مزامنة ولا إعلان في البطاقة",
+    "items": [
+     {
+      "id": "local",
+      "titleEn": "On this device, exportable",
+      "titleAr": "على هذا الجهاز وقابلة للتصدير",
+      "bodyEn": "Words and meanings stay on this phone. Export CSV or PDF when you want a printable deck or a record for a course.",
+      "bodyAr": "الكلمات والمعاني تبقى على هذا الهاتف. صدّر CSV أو PDF حين تريد بطاقات للطباعة أو سجلاً لمقرر.",
+      "tasks": [
+       {
+        "id": "t1",
+        "en": "Export the notebook once a month",
+        "ar": "صدّر الدفتر مرة شهرياً"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "tabs": [
+  {
+   "id": "home",
+   "labelEn": "Review",
+   "labelAr": "المراجعة",
+   "icon": "cards"
+  },
+  {
+   "id": "records",
+   "labelEn": "Words",
+   "labelAr": "الكلمات",
+   "icon": "book"
+  },
+  {
+   "id": "tools",
+   "labelEn": "Tools",
+   "labelAr": "الأدوات",
+   "icon": "tools"
+  },
+  {
+   "id": "settings",
+   "labelEn": "Settings",
+   "labelAr": "الإعدادات",
+   "icon": "settings"
+  }
+ ]
+}

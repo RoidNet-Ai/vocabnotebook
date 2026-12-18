@@ -1,0 +1,274 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../core/ads/banner_ad_bar.dart';
+import '../core/theme.dart';
+import '../data/store.dart';
+import 'paywall.dart';
+import 'record_editor.dart';
+import 'record_view.dart';
+import 'records_page.dart';
+import 'signature.dart';
+import 'widgets.dart';
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppScope.of(context);
+    final s = c.strings;
+    final theme = Theme.of(context);
+    final p = Palette.of(c.spec, theme.brightness);
+    final arabic = c.arabic;
+    final records = c.sortedRecords;
+    final upcoming = c.upcoming(days: 45);
+    // A record dated today is both "upcoming" and "recent"; showing it under
+    // both headings reads as a duplicate, so the recent list skips anything the
+    // upcoming list already shows.
+    final upcomingIds = upcoming.map((r) => r['id']).toSet();
+    // "Coming up" over rows dated today is a mislabel: a register taken this
+    // morning is not upcoming. The heading follows the rows.
+    final nowDay = DateTime.now();
+    final todayOnly = upcoming.isNotEmpty &&
+        upcoming.every((r) {
+          final d = parseDate(r[c.spec.record.dateField]);
+          return d != null &&
+              d.year == nowDay.year &&
+              d.month == nowDay.month &&
+              d.day == nowDay.day;
+        });
+    final listLabel = todayOnly ? s.t('homeToday') : s.t('homeUpcoming');
+    final recent =
+        records.where((r) => !upcomingIds.contains(r['id'])).take(3).toList();
+    final totalTasks = c.content.taskCount;
+    final doneTasks = c.totalDone;
+    final variant = c.spec.homeVariant;
+    // Money totals only belong on a screen whose amount field is money. An
+    // attendance register or a reading log has a number, not a currency, and a
+    // "$7 this month" card on it is a defect a screenshot shows immediately.
+    final amountField = c.spec.fields
+        .where((f) => f.id == c.spec.record.amountField)
+        .toList();
+    final hasMoney = amountField.isNotEmpty && amountField.first.isMoney;
+
+    Future<void> addRecord() async {
+      if (c.atFreeLimit) {
+        await showPaywall(context);
+        return;
+      }
+      if (!context.mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const RecordEditorPage()),
+      );
+    }
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        onPressed: addRecord,
+        tooltip: s.t('addRecord'),
+        backgroundColor: p.primary,
+        foregroundColor: theme.colorScheme.onPrimary,
+        child: const Icon(Icons.add),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 168),
+              children: [
+                PageHeader(title: c.spec.name(arabic)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 2),
+                  child: Text(c.spec.tagline(arabic), style: theme.textTheme.bodyMedium),
+                ),
+                const SizedBox(height: 16),
+                if (signatureBlock(c, context) case final block?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: block,
+                  ),
+                if (variant == 'counter')
+                  SectionCard(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 74,
+                          height: 74,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              CircularProgressIndicator(
+                                value: totalTasks == 0 ? 0 : doneTasks / totalTasks,
+                                strokeWidth: 7,
+                                backgroundColor: p.cardDeep,
+                                color: p.primary,
+                              ),
+                              Text(
+                                '$doneTasks',
+                                style: theme.textTheme.titleMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(s.t('homeProgress'),
+                                  style: theme.textTheme.titleMedium),
+                              const SizedBox(height: 4),
+                              Text(
+                                s.t('homeTasksDone', {
+                                  'done': '$doneTasks',
+                                  'total': '$totalTasks',
+                                }),
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SectionCard(
+                        child: hasMoney
+                            ? Figure(
+                                value: formatAmount(c.totalThisMonth(), c.currency),
+                                label: s.t('homeThisMonth'),
+                                size: 24,
+                              )
+                            : Figure(
+                                value: '${records.length}',
+                                label: s.t('yourRecords'),
+                                size: 26,
+                              ),
+                      ),
+                    ),
+                    if (c.spec.record.dateField.isNotEmpty) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SectionCard(
+                          child: Figure(
+                            value: '${c.countThisWeek()}',
+                            label: s.t('homeThisWeek'),
+                            color: c.countThisWeek() > 0 ? p.accent : null,
+                            size: 26,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 20),
+                if (upcoming.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(listLabel,
+                            style: theme.textTheme.titleLarge),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const RecordsPage(),
+                          ),
+                        ),
+                        child: Text(s.t('homeSeeAll')),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  SectionCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    child: Column(
+                      children: [
+                        for (final record in upcoming.take(4))
+                          RecordTile(
+                            record: record,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => RecordEditorPage(record: record),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                if (recent.isNotEmpty || records.isEmpty) ...[
+                Text(s.t('homeRecent'), style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
+                if (recent.isEmpty)
+                  SectionCard(
+                    child: EmptyState(
+                      title: s.t('homeEmptyTitle'),
+                      body: s.t('homeEmptyBody'),
+                      icon: Icons.edit_note,
+                      action: FilledButton(
+                        onPressed: addRecord,
+                        child: Text(s.t('homeAdd')),
+                      ),
+                    ),
+                  )
+                else
+                  SectionCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    child: Column(
+                      children: [
+                        for (final record in recent)
+                          RecordTile(
+                            record: record,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => RecordEditorPage(record: record),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (c.spec.tabs.any((t) => t.id == 'library')) ...[
+                const SizedBox(height: 20),
+                SectionCard(
+                  title: s.t('homeProgress'),
+                  trailing: Text(
+                    s.t('homeTasksDone', {
+                      'done': '$doneTasks',
+                      'total': '$totalTasks',
+                    }),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ProgressLine(
+                        value: totalTasks == 0 ? 0 : doneTasks / totalTasks,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        s.t('inLibrary'),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                ],
+              ],
+            ),
+          ),
+          const BannerAdBar(),
+        ],
+      ),
+    );
+  }
+}
