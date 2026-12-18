@@ -337,6 +337,7 @@ class AppSpec {
     required this.strings,
     required this.signature,
     required this.tabs,
+    required this.examples,
   });
 
   final String id;
@@ -365,6 +366,10 @@ class AppSpec {
   /// This app's own tab bar: which surfaces it has, in its own order, with the
   /// words and glyphs that belong to its job. No app inherits another's bar.
   final List<TabSpec> tabs;
+
+  /// First-run example records. They are labelled as examples on every screen
+  /// until the user adds a record of their own or clears them.
+  final List<Map<String, dynamic>> examples;
 
   String name(bool arabic) => arabic ? nameAr : nameEn;
   String tagline(bool arabic) => arabic ? taglineAr : taglineEn;
@@ -408,6 +413,10 @@ class AppSpec {
       paletteAccent: _s(palette, 'accent', '#C0872B'),
       signature: _s(m, 'signature'),
       tabs: _list(m, 'tabs').map(TabSpec.fromJson).toList(),
+      examples: _list(m, 'examples')
+          .whereType<Map>()
+          .map((e) => e.cast<String, dynamic>())
+          .toList(),
       record: RecordSpec.fromJson(
         (m['record'] is Map)
             ? (m['record'] as Map).cast<String, dynamic>()

@@ -109,6 +109,11 @@ class AppController extends ChangeNotifier {
   String language = 'system';
   String currency = 'USD';
   List<Map<String, dynamic>> records = [];
+
+  /// True while the records on screen are the spec's examples. Every surface
+  /// shows a marker while this holds, so example data can never be mistaken
+  /// for the user's own.
+  bool examplesActive = false;
   Map<String, bool> taskState = {};
 
   static Future<AppController> load() async {
@@ -125,6 +130,14 @@ class AppController extends ChangeNotifier {
     controller.currency = prefs.getString('currency') ?? controller.spec.defaultCurrency;
     controller.records = controller._decodeRecords(prefs.getString('records'));
     controller.taskState = controller._decodeTasks(prefs.getString('tasks'));
+    final seeded = prefs.getBool('examples_seeded') ?? false;
+    if (!seeded && controller.spec.examples.isNotEmpty) {
+      controller.records = controller.spec.examples
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      controller.examplesActive = true;
+      await prefs.setBool('examples_seeded', true);
+    }
     return controller;
   }
 
@@ -283,7 +296,17 @@ class AppController extends ChangeNotifier {
     return {for (final e in entries) e.key: e.value};
   }
 
+  /// Drop the example rows and leave the app empty. The user's own records are
+  /// never touched: this only clears rows that came from the spec.
+  Future<void> clearExamples() async {
+    records = [];
+    examplesActive = false;
+    await _persistRecords();
+    notifyListeners();
+  }
+
   Future<void> saveRecord(Map<String, dynamic> record) async {
+    examplesActive = false;
     final id = record['id'];
     final index = records.indexWhere((r) => r['id'] == id);
     if (index >= 0) {

@@ -33,6 +33,8 @@ Widget? signatureBlock(AppController c, BuildContext context) {
       return _RubricGrid(c: c, arabic: arabic);
     case 'cardstack':
       return _CardStack(c: c, arabic: arabic);
+    case 'roomgrid':
+      return _RoomGrid(c: c, arabic: arabic);
     default:
       return null;
   }
@@ -984,6 +986,226 @@ class _CardStack extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Seating plan: the room itself. Desks laid out in rows and seats, each one
+/// holding a student, with the two rules this job actually has drawn on the
+/// grid as warnings: a keep-apart pair that ended up side by side, and a
+/// student who needs the front sitting behind the second row.
+class _RoomGrid extends StatelessWidget {
+  const _RoomGrid({required this.c, required this.arabic});
+  final AppController c;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(c.spec, Theme.of(context).brightness);
+    final students = c.sortedRecords
+        .where((r) => _text(r, 'student').isNotEmpty)
+        .toList();
+    if (students.isEmpty) return const SizedBox.shrink();
+
+    var rows = 3;
+    var cols = 4;
+    for (final r in students) {
+      final row = _num(r, 'row').toInt();
+      final seat = _num(r, 'seat').toInt();
+      if (row > rows) rows = row;
+      if (seat > cols) cols = seat;
+    }
+    if (rows > 8) rows = 8;
+    if (cols > 8) cols = 8;
+
+    Map<String, dynamic>? at(int row, int seat) {
+      for (final r in students) {
+        if (_num(r, 'row').toInt() == row && _num(r, 'seat').toInt() == seat) {
+          return r;
+        }
+      }
+      return null;
+    }
+
+    bool frontViolation(Map<String, dynamic> r) =>
+        r['front'] == true && _num(r, 'row').toInt() > 2;
+
+    bool pairViolation(Map<String, dynamic> r) {
+      final tag = _text(r, 'pair');
+      if (tag.isEmpty) return false;
+      final row = _num(r, 'row').toInt();
+      final seat = _num(r, 'seat').toInt();
+      for (final other in students) {
+        if (identical(other, r)) continue;
+        if (_text(other, 'pair') != tag) continue;
+        final orow = _num(other, 'row').toInt();
+        final oseat = _num(other, 'seat').toInt();
+        final sideBySide = orow == row && (oseat - seat).abs() == 1;
+        final backToBack = oseat == seat && (orow - row).abs() == 1;
+        if (sideBySide || backToBack) return true;
+      }
+      return false;
+    }
+
+    // A warning is one thing to fix: a student in the wrong row, or one
+    // keep-apart pair sitting together (not the two students in it).
+    final frontCount = students.where(frontViolation).length;
+    final pairTags = <String>{};
+    for (final r in students) {
+      if (pairViolation(r)) pairTags.add(_text(r, 'pair'));
+    }
+    final pairCount = pairTags.length;
+    final warnings = frontCount + pairCount;
+
+    String label(String name) {
+      final parts = name.trim().split(RegExp(r'\s+'));
+      return parts.isEmpty ? name : parts.first;
+    }
+
+    return _SignatureCard(
+      title: arabic ? 'الغرفة' : 'The room',
+      trailing: Text(
+        warnings == 0
+            ? (arabic ? 'لا تحذيرات' : 'No warnings')
+            : (arabic ? '$warnings تحذير' : '$warnings ${warnings == 1 ? 'warning' : 'warnings'}'),
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+          color: warnings == 0 ? p.primary : p.accent,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: p.ink.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              arabic ? 'السبورة' : 'Board',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                letterSpacing: 0.6,
+                fontWeight: FontWeight.w700,
+                color: p.ink.withValues(alpha: 0.65),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var row = 1; row <= rows; row++) ...[
+            Row(
+              children: [
+                SizedBox(
+                  width: 18,
+                  child: Text(
+                    '$row',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: p.ink.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ),
+                for (var seat = 1; seat <= cols; seat++) ...[
+                  Expanded(
+                    child: _Seat(
+                      student: at(row, seat),
+                      label: label,
+                      warn: (r) => frontViolation(r) || pairViolation(r),
+                      palette: p,
+                    ),
+                  ),
+                  if (seat != cols) const SizedBox(width: 6),
+                ],
+              ],
+            ),
+            const SizedBox(height: 6),
+          ],
+          const SizedBox(height: 2),
+          Text(
+            warnings == 0
+                ? (arabic
+                    ? 'كل الأزواج مفروقة وكل من يحتاج المقدمة في الصفين الأولين.'
+                    : 'Every keep-apart pair is apart, and everyone who needs the front is in the first two rows.')
+                : [
+                    if (pairCount > 0)
+                      arabic
+                          ? '$pairCount في زوج تفريق متجاور'
+                          : '$pairCount in a keep-apart pair, seated together',
+                    if (frontCount > 0)
+                      arabic
+                          ? '$frontCount يحتاج المقدمة في صف متأخر'
+                          : '$frontCount who need the front, seated past row two',
+                    arabic ? 'افتح الفصل لتعديل المقعد.' : 'Open Classes to move a seat.',
+                  ].join(arabic ? '، ' : '. '),
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: p.ink.withValues(alpha: 0.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Seat extends StatelessWidget {
+  const _Seat({
+    required this.student,
+    required this.label,
+    required this.warn,
+    required this.palette,
+  });
+  final Map<String, dynamic>? student;
+  final String Function(String) label;
+  final bool Function(Map<String, dynamic>) warn;
+  final Palette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final s = student;
+    if (s == null) {
+      return Container(
+        height: 46,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: p.ink.withValues(alpha: 0.08)),
+        ),
+      );
+    }
+    final flagged = warn(s);
+    return Container(
+      height: 46,
+      decoration: BoxDecoration(
+        color: flagged
+            ? p.accent.withValues(alpha: 0.16)
+            : p.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: flagged ? p.accent : p.primary.withValues(alpha: 0.35),
+          width: flagged ? 1.6 : 1,
+        ),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            label('${s['student']}'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: flagged ? p.accent : p.primary,
+            ),
+          ),
         ),
       ),
     );

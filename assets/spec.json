@@ -372,5 +372,67 @@
    "labelAr": "الإعدادات",
    "icon": "settings"
   }
+ ],
+ "examples": [
+  {
+   "id": "1",
+   "word": "ubiquitous",
+   "meaning": "present everywhere",
+   "example": "Phones are ubiquitous in classrooms.",
+   "phonetic": "/juːˈbɪk.wɪ.təs/",
+   "deck": "reading",
+   "added": "2026-12-12",
+   "strength": 3,
+   "mastered": false,
+   "notes": ""
+  },
+  {
+   "id": "2",
+   "word": "mitigate",
+   "meaning": "to make less severe",
+   "example": "Shade trees mitigate the heat.",
+   "phonetic": "/ˈmɪt.ɪ.ɡeɪt/",
+   "deck": "class",
+   "added": "2026-12-14",
+   "strength": 4,
+   "mastered": true,
+   "notes": ""
+  },
+  {
+   "id": "3",
+   "word": "tenuous",
+   "meaning": "weak or slight",
+   "example": "A tenuous link between the two events.",
+   "phonetic": "/ˈten.ju.əs/",
+   "deck": "exam",
+   "added": "2026-12-16",
+   "strength": 2,
+   "mastered": false,
+   "notes": "Confuses with tenable"
+  },
+  {
+   "id": "4",
+   "word": "consolidate",
+   "meaning": "to combine into one",
+   "example": "Consolidate the notes into a single page.",
+   "phonetic": "/kənˈsɒl.ɪ.deɪt/",
+   "deck": "listening",
+   "added": "2026-12-17",
+   "strength": 1,
+   "mastered": false,
+   "notes": ""
+  },
+  {
+   "id": "5",
+   "word": "candid",
+   "meaning": "honest and direct",
+   "example": "A candid answer about the delay.",
+   "phonetic": "/ˈkæn.dɪd/",
+   "deck": "reading",
+   "added": "2026-12-18",
+   "strength": 5,
+   "mastered": true,
+   "notes": ""
+  }
  ]
 }

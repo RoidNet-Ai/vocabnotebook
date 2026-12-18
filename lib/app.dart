@@ -108,6 +108,45 @@ class RootShell extends StatefulWidget {
   State<RootShell> createState() => _RootShellState();
 }
 
+/// The example-data marker. It sits above every tab, so no screen can exist
+/// without it while the rows on screen came from the spec rather than the user.
+class _ExampleBanner extends StatelessWidget {
+  const _ExampleBanner({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = controller.strings;
+    final p = Palette.of(controller.spec, Theme.of(context).brightness);
+    return Material(
+      color: p.accent.withValues(alpha: 0.14),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(Icons.info_outline, size: 18, color: p.ink.withValues(alpha: 0.75)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  s.t('exampleBanner'),
+                  style: TextStyle(fontSize: 12, height: 1.35, color: p.ink),
+                ),
+              ),
+              TextButton(
+                onPressed: () => controller.clearExamples(),
+                child: Text(s.t('exampleClear'), style: const TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _RootShellState extends State<RootShell> {
   int _index = 0;
 
@@ -127,9 +166,16 @@ class _RootShellState extends State<RootShell> {
     final pages = [for (final t in tabs) pageFor(t.id)];
     final index = _index < pages.length ? _index : 0;
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(index: index, children: pages),
+      body: Column(
+        children: [
+          if (c.examplesActive) _ExampleBanner(controller: c),
+          Expanded(
+            child: SafeArea(
+              bottom: false,
+              child: IndexedStack(index: index, children: pages),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,

@@ -4,26 +4,91 @@ import '../app.dart';
 import '../core/theme.dart';
 import '../data/spec.dart';
 import '../data/store.dart';
+import '../report/export.dart';
 import 'widgets.dart';
 
-class ToolsPage extends StatelessWidget {
+class ToolsPage extends StatefulWidget {
   const ToolsPage({super.key});
+
+  @override
+  State<ToolsPage> createState() => _ToolsPageState();
+}
+
+class _ToolsPageState extends State<ToolsPage> {
+  bool _busy = false;
 
   @override
   Widget build(BuildContext context) {
     final c = AppScope.of(context);
     final s = c.strings;
     final theme = Theme.of(context);
+    // An "Export" tab has to export. Where the app's own bar carries an export
+    // surface, this page leads with the two files rather than with calculators.
+    final exportTab = c.spec.tabs.any((t) => t.icon == 'export');
+
+    Future<void> export({required bool pdf}) async {
+      setState(() => _busy = true);
+      try {
+        final file = pdf
+            ? await buildPdfReport(c, c.sortedRecords)
+            : await buildCsvReport(c, c.sortedRecords);
+        if (file == null) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(s.t('exportFailed'))),
+          );
+          return;
+        }
+        await shareFile(file, subject: c.spec.name(c.arabic));
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+    }
     final p = Palette.of(c.spec, theme.brightness);
     final arabic = c.arabic;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
       children: [
-        PageHeader(kicker: s.t('tabTools'), title: s.t('toolsTitle')),
+        PageHeader(
+          kicker: exportTab ? '' : s.t('tabTools'),
+          title: exportTab ? s.t('exportTitle') : s.t('toolsTitle'),
+        ),
         const SizedBox(height: 6),
-        Text(s.t('toolsIntro'), style: theme.textTheme.bodyMedium),
+        Text(
+          exportTab ? s.t('exportBody') : s.t('toolsIntro'),
+          style: theme.textTheme.bodyMedium,
+        ),
         const SizedBox(height: 16),
+        if (exportTab) ...[
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : () => export(pdf: false),
+                        icon: const Icon(Icons.table_chart_outlined, size: 20),
+                        label: Text(s.t('exportCsv')),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : () => export(pdf: true),
+                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+                        label: Text(s.t('exportPdf')),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (c.spec.tools.isEmpty)
           SectionCard(
             child: EmptyState(
@@ -41,16 +106,9 @@ class ToolsPage extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: p.primarySoft,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(Icons.calculate_outlined, color: p.primary),
-                    ),
-                    const SizedBox(width: 12),
+                    // No glyph tile: four calculators with one identical icon
+                    // reads as unfinished, and a different icon per tool would
+                    // be decoration. The title carries the job.
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

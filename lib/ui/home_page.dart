@@ -51,6 +51,11 @@ class HomePage extends StatelessWidget {
         .where((f) => f.id == c.spec.record.amountField)
         .toList();
     final hasMoney = amountField.isNotEmpty && amountField.first.isMoney;
+    // A week counter needs a real date. Citation's date field is a publication
+    // year, so "0 This week" beside three listed sources is a claim with no
+    // meaning; the card only appears where the record carries a day.
+    final dateSpec = c.spec.field(c.spec.record.dateField);
+    final hasRealDate = dateSpec != null && dateSpec.type == 'date';
 
     Future<void> addRecord() async {
       if (c.atFreeLimit) {
@@ -152,7 +157,7 @@ class HomePage extends StatelessWidget {
                               ),
                       ),
                     ),
-                    if (c.spec.record.dateField.isNotEmpty) ...[
+                    if (hasRealDate) ...[
                       const SizedBox(width: 12),
                       Expanded(
                         child: SectionCard(
@@ -237,7 +242,9 @@ class HomePage extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (c.spec.tabs.any((t) => t.id == 'library')) ...[
+                // The card names the Library. If this app's own bar calls that
+                // surface something else, or has none, the card points nowhere.
+                if (c.spec.tabs.any((t) => t.id == 'library' && t.labelEn == 'Library')) ...[
                 const SizedBox(height: 20),
                 SectionCard(
                   title: s.t('homeProgress'),
