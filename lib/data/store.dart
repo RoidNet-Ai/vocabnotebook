@@ -88,6 +88,32 @@ String isoDate(DateTime date) {
   return '${date.year}-$m-$d';
 }
 
+/// Example dates are written relative to the day the app is first opened
+/// ("@today", "@monday+2"), so a seeded set always lands in the current week
+/// rather than going stale on the day the spec was written. A card that
+/// reserves height and shows nothing is the empty screen the examples exist to
+/// prevent.
+String resolveExampleDate(String token) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  var base = today;
+  var rest = token.substring(1);
+  if (rest.startsWith('monday')) {
+    base = today.subtract(Duration(days: today.weekday - 1));
+    rest = rest.substring('monday'.length);
+  } else if (rest.startsWith('today')) {
+    rest = rest.substring('today'.length);
+  } else {
+    return token;
+  }
+  if (rest.isEmpty) return isoDate(base);
+  // The offset is already signed ("+2", "-9"); parsing it as written keeps the
+  // sign in one place instead of multiplying it by a second one.
+  final n = int.tryParse(rest.replaceAll('+', ''));
+  if (n == null) return isoDate(base);
+  return isoDate(base.add(Duration(days: n)));
+}
+
 DateTime? parseDate(Object? value) {
   if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
   return null;
@@ -132,9 +158,14 @@ class AppController extends ChangeNotifier {
     controller.taskState = controller._decodeTasks(prefs.getString('tasks'));
     final seeded = prefs.getBool('examples_seeded') ?? false;
     if (!seeded && controller.spec.examples.isNotEmpty) {
-      controller.records = controller.spec.examples
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
+      controller.records = controller.spec.examples.map((e) {
+        final resolved = <String, dynamic>{};
+        e.forEach((k, v) {
+          resolved[k] =
+              v is String && v.startsWith('@') ? resolveExampleDate(v) : v;
+        });
+        return resolved;
+      }).toList();
       controller.examplesActive = true;
       await prefs.setBool('examples_seeded', true);
     }
