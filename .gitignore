@@ -14,4 +14,3 @@ ios/Flutter/flutter_export_environment.sh
 *.iml
 .idea/
 .DS_Store
-test/goldens/
