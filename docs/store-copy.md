@@ -73,15 +73,14 @@ two blocks. No separate text is kept, so the two stores cannot drift.
 
 ## Links both stores require on the listing
 
-Both are pending, and no URL belongs in this file until they exist:
+The same two pages in both languages: the English listing takes the /en/ page,
+the Arabic listing the /ar/ page.
 
-- Privacy policy: PENDING. The only apps policy that exists today names Firebase
-  Analytics and Crashlytics, account registration data, cookies and location. This
-  app has no account, no server and no analytics, so linking that page would
-  contradict the declarations below, and Play compares the Data safety form
-  against the linked policy. A policy written for this app is being prepared; do
-  not paste a URL here until it is published and matches this app's form.
-- Terms of use: PENDING, for the same reason and under the same rule.
+    EN  Privacy policy: https://roidnet-ai.github.io/roidnet-dashboard/legal/apps/privacy/en/
+        Terms of use:   https://roidnet-ai.github.io/roidnet-dashboard/legal/apps/terms/en/
+
+    AR  سياسة الخصوصية: https://roidnet-ai.github.io/roidnet-dashboard/legal/apps/privacy/ar/
+        شروط الاستخدام: https://roidnet-ai.github.io/roidnet-dashboard/legal/apps/terms/ar/
 
 ## Declarations on the store page
 
