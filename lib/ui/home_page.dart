@@ -40,10 +40,14 @@ class HomePage extends StatelessWidget {
               d.day == nowDay.day;
         });
     final listLabel = todayOnly ? s.t('homeToday') : s.t('homeUpcoming');
-    final recent = records
+    // A counter beside a list measures the set the list shows. Capping the list
+    // at three while the card says six hides records behind nothing tappable,
+    // so the cap is labelled and the rest are one tap away.
+    final recentAll = records
         .where((r) => !upcomingIds.contains(r['id']))
-        .take(3)
         .toList();
+    final recent = recentAll.take(3).toList();
+    final recentCapped = recentAll.length > recent.length;
     final totalTasks = c.content.taskCount;
     final doneTasks = c.totalDone;
     final variant = c.spec.homeVariant;
@@ -235,7 +239,30 @@ class HomePage extends StatelessWidget {
                 // list, a second list underneath repeats the same screen.
                 if ((recent.isNotEmpty && !(listLabel == s.t('homeToday') && upcoming.isNotEmpty)) ||
                     records.isEmpty) ...[
-                  Text(s.t('homeRecent'), style: theme.textTheme.titleLarge),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.t('homeRecent'),
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                      if (recentCapped) ...[
+                        Text(
+                          '${recent.length} ${s.t('of')} ${recentAll.length}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const RecordsPage(),
+                            ),
+                          ),
+                          child: Text(s.t('homeSeeAll')),
+                        ),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   if (recent.isEmpty)
                     SectionCard(
