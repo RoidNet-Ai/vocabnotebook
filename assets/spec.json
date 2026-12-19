@@ -434,5 +434,15 @@
    "mastered": true,
    "notes": ""
   }
- ]
+ ],
+ "strings": {
+  "en": {
+   "exportTitle": "Export the words",
+   "exportBody": "One file with every word, its meaning and its review date. CSV opens in a spreadsheet; PDF is the one you print."
+  },
+  "ar": {
+   "exportTitle": "تصدير الكلمات",
+   "exportBody": "ملف واحد فيه كل كلمة ومعناها وتاريخ مراجعتها. CSV يفتح في جدول، وPDF هو ما تطبعه."
+  }
+ }
 }

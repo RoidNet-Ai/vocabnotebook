@@ -14,6 +14,10 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # The health kit is a separate package with its own pubspec and its own
+    # analyze run. It lives here so the two lineages are visible in one place;
+    # it is not part of this package and this analyzer must not read it.
+    - health/**
 
 linter:
   # The lint rules applied to this project can be customized in the

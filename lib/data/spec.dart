@@ -338,6 +338,7 @@ class AppSpec {
     required this.signature,
     required this.tabs,
     required this.examples,
+    this.lookup = '',
   });
 
   final String id;
@@ -370,6 +371,10 @@ class AppSpec {
   /// First-run example records. They are labelled as examples on every screen
   /// until the user adds a record of their own or clears them.
   final List<Map<String, dynamic>> examples;
+
+  /// Which online lookup, if any, the record form offers: 'citation' resolves a
+  /// DOI against Crossref and an ISBN against OpenLibrary. Empty means none.
+  final String lookup;
 
   String name(bool arabic) => arabic ? nameAr : nameEn;
   String tagline(bool arabic) => arabic ? taglineAr : taglineEn;
@@ -417,6 +422,7 @@ class AppSpec {
           .whereType<Map>()
           .map((e) => e.cast<String, dynamic>())
           .toList(),
+      lookup: '${m['lookup'] ?? ''}',
       record: RecordSpec.fromJson(
         (m['record'] is Map)
             ? (m['record'] as Map).cast<String, dynamic>()

@@ -27,34 +27,36 @@ class SettingsPage extends StatelessWidget {
         PageHeader(kicker: s.t('tabSettings'), title: s.t('tabSettings')),
         const SizedBox(height: 16),
         SectionCard(
-          title: s.t('language'),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          title: arabic ? 'اللغة والعملة' : 'Language and currency',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final entry in [
-                ('system', s.t('languageSystem')),
-                ('en', 'English'),
-                ('ar', 'العربية'),
-              ])
-                ChoiceChip(
-                  label: Text(entry.$2),
-                  selected: c.language == entry.$1,
-                  onSelected: (_) => c.setLanguage(entry.$1),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final entry in [
+                    ('system', s.t('languageSystem')),
+                    ('en', 'English'),
+                    ('ar', 'العربية'),
+                  ])
+                    ChoiceChip(
+                      label: Text(entry.$2),
+                      selected: c.language == entry.$1,
+                      onSelected: (_) => c.setLanguage(entry.$1),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: c.currency,
+                items: [
+                  for (final code in currencyList)
+                    DropdownMenuItem(value: code, child: Text(code)),
+                ],
+                onChanged: (value) => c.setCurrency(value ?? 'USD'),
+              ),
             ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        SectionCard(
-          title: s.t('currency'),
-          child: DropdownButtonFormField<String>(
-            initialValue: c.currency,
-            items: [
-              for (final code in currencyList)
-                DropdownMenuItem(value: code, child: Text(code)),
-            ],
-            onChanged: (value) => c.setCurrency(value ?? 'USD'),
           ),
         ),
         const SizedBox(height: 12),
@@ -108,30 +110,6 @@ class SettingsPage extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SectionCard(
-          title: s.t('proTitle'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                Billing.isPro.value ? s.t('proActive') : s.t('proBody'),
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: Billing.isPro.value ? null : () => showPaywall(context),
-                child: Text(Billing.isPro.value ? s.t('proActive') : s.t('unlockPro')),
-              ),
-              TextButton(
-                onPressed: () async {
-                  await Billing.restore();
-                },
-                child: Text(s.t('restorePurchases')),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        SectionCard(
           title: s.t('privacyTitle'),
           child: Text(
             s.t('privacyBody'),
@@ -145,7 +123,35 @@ class SettingsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               FactRow(label: s.t('version'), value: '1.0.0'),
-              FactRow(label: 'Package', value: c.spec.package),
+              FactRow(label: s.t('packageLabel'), value: c.spec.package),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          title: s.t('proTitle'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                Billing.isPro.value ? s.t('proActive') : s.t('proBody'),
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: Billing.isPro.value
+                    ? null
+                    : () => showPaywall(context),
+                child: Text(
+                  Billing.isPro.value ? s.t('proActive') : s.t('unlockPro'),
+                ),
+              ),
+              TextButton(
+                onPressed: () async {
+                  await Billing.restore();
+                },
+                child: Text(s.t('restorePurchases')),
+              ),
             ],
           ),
         ),
@@ -163,7 +169,10 @@ class SettingsPage extends StatelessWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(s.t('restoreHint'), style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              s.t('restoreHint'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 10),
             TextField(controller: controller, maxLines: 4),
           ],
@@ -180,7 +189,20 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
     );
-    if (raw == null || raw.trim().isEmpty) return;
+    if (raw == null) return; // the dialog was dismissed, nothing to say
+    if (!context.mounted) return; // the screen went away while the dialog was open
+    if (raw.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            c.arabic
+                ? 'الصق نص النسخة الاحتياطية أولاً.'
+                : 'Paste the backup text first.',
+          ),
+        ),
+      );
+      return;
+    }
     final ok = await c.restoreJson(raw);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

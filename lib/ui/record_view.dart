@@ -48,7 +48,7 @@ String dueLabel(AppController c, Map<String, dynamic> record) {
   if (diff < 0) return s.t('overdue');
   if (diff == 0) return s.t('today');
   if (diff == 1) return s.t('tomorrow');
-  return s.t('dueIn', {'n': '$diff'});
+  return s.tn('dueIn', diff);
 }
 
 IconData _defaultIcon(bool done) =>

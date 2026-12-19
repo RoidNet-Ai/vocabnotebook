@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../core/theme.dart';
 import '../data/spec.dart';
+import '../data/lookup.dart';
 import '../data/store.dart';
 import 'paywall.dart';
 
@@ -23,6 +24,8 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
   final Map<String, dynamic> _values = {};
   bool _saving = false;
   int _step = 0;
+  final _identifier = TextEditingController();
+  bool _looking = false;
 
   bool get _isNew => widget.record == null;
 
@@ -85,6 +88,32 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1600);
     if (file != null) setState(() => _values[field.id] = file.path);
+  }
+
+  Future<void> _lookup() async {
+    final c = AppScope.of(context);
+    setState(() => _looking = true);
+    final result = await lookupIdentifier(_identifier.text);
+    if (!mounted) return;
+    setState(() {
+      _looking = false;
+      for (final entry in result.fields.entries) {
+        final field = c.spec.field(entry.key);
+        if (field == null) continue;
+        final value = entry.value;
+        if (_text.containsKey(entry.key)) {
+          _text[entry.key]!.text = value == null ? '' : '$value';
+        } else {
+          _values[entry.key] = value;
+        }
+      }
+    });
+    final missing = result.missing.isEmpty
+        ? ''
+        : ' ${c.arabic ? 'لم يُعطَ:' : 'Not supplied:'} ${result.missing.join(', ')}.';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${result.message}$missing')),
+    );
   }
 
   Future<void> _save() async {
@@ -178,8 +207,56 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            // One long form is a wall. Step one holds the four fields that say
-            // what the entry is; step two holds the rest, with Save at the end.
+            // A DOI or an ISBN fills the form before the user types anything.
+            // Whatever the lookup cannot supply is named, so a half-filled form
+            // never looks complete.
+            if (c.spec.lookup == 'citation' && _isNew) ...[
+              Card(
+                elevation: 0,
+                color: p.ink.withValues(alpha: 0.04),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        arabic ? 'املأ من DOI أو ISBN' : 'Fill from a DOI or an ISBN',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _identifier,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: '10.1037/0003-066X.59.1.29  ·  9780140328721',
+                          isDense: true,
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilledButton.tonalIcon(
+                          onPressed: _looking ? null : _lookup,
+                          icon: _looking
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.travel_explore, size: 18),
+                          label: Text(arabic ? 'ابحث واملأ' : 'Look up and fill'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            // Eleven fields on one screen is a wall. The source is what a
+            // teacher has in front of them; where it appeared is what they look
+            // up second, and the lookup above fills most of it.
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
@@ -233,8 +310,9 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
     );
   }
 
-  /// Step one holds the first four fields, the ones that identify the entry.
-  /// Step two holds everything else: the numbers, the dates and the extras.
+  /// Step one holds the first four fields, which are the ones a teacher can read
+  /// off the page in front of them. Step two holds the rest: where it appeared,
+  /// how it was checked, anything they have to look up.
   int _stepOf(AppSpec spec, String id) {
     final index = spec.fields.indexWhere((f) => f.id == id);
     return index >= 0 && index < 4 ? 0 : 1;

@@ -30,7 +30,8 @@ class HomePage extends StatelessWidget {
     // "Coming up" over rows dated today is a mislabel: a register taken this
     // morning is not upcoming. The heading follows the rows.
     final nowDay = DateTime.now();
-    final todayOnly = upcoming.isNotEmpty &&
+    final todayOnly =
+        upcoming.isNotEmpty &&
         upcoming.every((r) {
           final d = parseDate(r[c.spec.record.dateField]);
           return d != null &&
@@ -39,8 +40,10 @@ class HomePage extends StatelessWidget {
               d.day == nowDay.day;
         });
     final listLabel = todayOnly ? s.t('homeToday') : s.t('homeUpcoming');
-    final recent =
-        records.where((r) => !upcomingIds.contains(r['id'])).take(3).toList();
+    final recent = records
+        .where((r) => !upcomingIds.contains(r['id']))
+        .take(3)
+        .toList();
     final totalTasks = c.content.taskCount;
     final doneTasks = c.totalDone;
     final variant = c.spec.homeVariant;
@@ -63,9 +66,9 @@ class HomePage extends StatelessWidget {
         return;
       }
       if (!context.mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const RecordEditorPage()),
-      );
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const RecordEditorPage()));
     }
 
     return Scaffold(
@@ -85,7 +88,10 @@ class HomePage extends StatelessWidget {
                 PageHeader(title: c.spec.name(arabic)),
                 Padding(
                   padding: const EdgeInsets.only(top: 4, bottom: 2),
-                  child: Text(c.spec.tagline(arabic), style: theme.textTheme.bodyMedium),
+                  child: Text(
+                    c.spec.tagline(arabic),
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (signatureBlock(c, context) case final block?)
@@ -104,7 +110,9 @@ class HomePage extends StatelessWidget {
                             alignment: Alignment.center,
                             children: [
                               CircularProgressIndicator(
-                                value: totalTasks == 0 ? 0 : doneTasks / totalTasks,
+                                value: totalTasks == 0
+                                    ? 0
+                                    : doneTasks / totalTasks,
                                 strokeWidth: 7,
                                 backgroundColor: p.cardDeep,
                                 color: p.primary,
@@ -121,8 +129,10 @@ class HomePage extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(s.t('homeProgress'),
-                                  style: theme.textTheme.titleMedium),
+                              Text(
+                                s.t('homeProgress'),
+                                style: theme.textTheme.titleMedium,
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 s.t('homeTasksDone', {
@@ -138,15 +148,17 @@ class HomePage extends StatelessWidget {
                     ),
                   )
                 else
-
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
                       child: SectionCard(
                         child: hasMoney
                             ? Figure(
-                                value: formatAmount(c.totalThisMonth(), c.currency),
+                                value: formatAmount(
+                                  c.totalThisMonth(),
+                                  c.currency,
+                                ),
                                 label: s.t('homeThisMonth'),
                                 size: 24,
                               )
@@ -181,8 +193,10 @@ class HomePage extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(listLabel,
-                            style: theme.textTheme.titleLarge),
+                        child: Text(
+                          listLabel,
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
                       TextButton(
                         onPressed: () => Navigator.of(context).push(
@@ -196,7 +210,10 @@ class HomePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   SectionCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     child: Column(
                       children: [
                         for (final record in upcoming.take(4))
@@ -204,7 +221,8 @@ class HomePage extends StatelessWidget {
                             record: record,
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => RecordEditorPage(record: record),
+                                builder: (_) =>
+                                    RecordEditorPage(record: record),
                               ),
                             ),
                           ),
@@ -213,66 +231,75 @@ class HomePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                 ],
-                if (recent.isNotEmpty || records.isEmpty) ...[
-                Text(s.t('homeRecent'), style: theme.textTheme.titleLarge),
-                const SizedBox(height: 8),
-                if (recent.isEmpty)
-                  SectionCard(
-                    child: EmptyState(
-                      title: s.t('homeEmptyTitle'),
-                      body: s.t('homeEmptyBody'),
-                      icon: Icons.edit_note,
-                      action: FilledButton(
-                        onPressed: addRecord,
-                        child: Text(s.t('homeAdd')),
+                // One list on the home screen: when today already has its own
+                // list, a second list underneath repeats the same screen.
+                if ((recent.isNotEmpty && !(listLabel == s.t('homeToday') && upcoming.isNotEmpty)) ||
+                    records.isEmpty) ...[
+                  Text(s.t('homeRecent'), style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  if (recent.isEmpty)
+                    SectionCard(
+                      child: EmptyState(
+                        title: s.t('homeEmptyTitle'),
+                        body: s.t('homeEmptyBody'),
+                        icon: Icons.edit_note,
+                        action: FilledButton(
+                          onPressed: addRecord,
+                          child: Text(s.t('homeAdd')),
+                        ),
                       ),
-                    ),
-                  )
-                else
-                  SectionCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    child: Column(
-                      children: [
-                        for (final record in recent)
-                          RecordTile(
-                            record: record,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => RecordEditorPage(record: record),
+                    )
+                  else
+                    SectionCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      child: Column(
+                        children: [
+                          for (final record in recent)
+                            RecordTile(
+                              record: record,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      RecordEditorPage(record: record),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
                 ],
                 // The card names the Library. If this app's own bar calls that
                 // surface something else, or has none, the card points nowhere.
-                if (c.spec.tabs.any((t) => t.id == 'library' && t.labelEn == 'Library')) ...[
-                const SizedBox(height: 20),
-                SectionCard(
-                  title: s.t('homeProgress'),
-                  trailing: Text(
-                    s.t('homeTasksDone', {
-                      'done': '$doneTasks',
-                      'total': '$totalTasks',
-                    }),
-                    style: theme.textTheme.bodySmall,
+                if (c.spec.tabs.any(
+                  (t) => t.id == 'library' && t.labelEn == 'Library',
+                )) ...[
+                  const SizedBox(height: 20),
+                  SectionCard(
+                    title: s.t('homeProgress'),
+                    trailing: Text(
+                      s.t('homeTasksDone', {
+                        'done': '$doneTasks',
+                        'total': '$totalTasks',
+                      }),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ProgressLine(
+                          value: totalTasks == 0 ? 0 : doneTasks / totalTasks,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          s.t('inLibrary'),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ProgressLine(
-                        value: totalTasks == 0 ? 0 : doneTasks / totalTasks,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        s.t('inLibrary'),
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
                 ],
               ],
             ),

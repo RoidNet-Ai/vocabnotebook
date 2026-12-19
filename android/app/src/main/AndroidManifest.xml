@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The citation lookup reads a DOI from Crossref and an ISBN from
+         OpenLibrary when the device has a connection. Nothing else is sent. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- No location permission is requested in this version: every trip is
          logged by hand, so the app never asks for background location. -->
     <application

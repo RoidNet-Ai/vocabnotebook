@@ -213,6 +213,12 @@ class _ToolPageState extends State<ToolPage> {
         value = values.length >= 2 && values[1] != 0
             ? values[0] / values[1] * 100
             : 0;
+      case 'required':
+        // What the remaining weight has to average to reach the target:
+        // (target - what is already banked) / (weight still to come).
+        value = values.length >= 4 && values[3] != 0
+            ? (values[2] - values[0] * values[1] / 100) / (values[3] / 100)
+            : 0;
       case 'daysBetween':
         final first = _dates[tool.inputs[0].id];
         final second = _dates[tool.inputs[1].id];

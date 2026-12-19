@@ -11,6 +11,21 @@ class L {
     return d(value);
   }
 
+  /// A counted noun, in the form its count asks for. Arabic has four: one,
+  /// two, three to ten, and eleven and up. A sentence written for one number is
+  /// wrong for the next, which is how "{n} سجلات" reached a limit of 15.
+  /// The table carries the four forms as key.one, key.two, key.few, key.many;
+  /// English uses one and many.
+  String tn(String key, int n) {
+    final v = n.abs();
+    final form = !isArabic
+        ? (v == 1 ? 'one' : 'many')
+        : (v == 1 ? 'one' : (v == 2 ? 'two' : (v <= 10 ? 'few' : 'many')));
+    final table = _map['$key.$form'] ?? baseStrings[code]?['$key.$form'];
+    final fallback = _map[key] ?? baseStrings[code]?[key] ?? key;
+    return d((table ?? fallback).replaceAll('{n}', '$v'));
+  }
+
   /// Latin digits in every language, and a number run kept in written order
   /// inside an Arabic sentence.
   String d(String value) {
@@ -83,8 +98,9 @@ const Map<String, Map<String, String>> baseStrings = {
     'homeUpcoming': 'Coming up',
     'homeToday': 'Today',
     'exampleBanner': 'These are example records, not yours. Nothing is saved until you add your own.',
-    'exportTitle': 'Export the class',
-    'exportBody': 'One file with every seat, its row and its warnings. CSV opens in a spreadsheet; PDF is the one you print.',
+    'exportTitle': 'Export',
+    'exportBody':
+        'One file with everything you recorded. CSV opens in a spreadsheet; PDF is the one you print.',
     'exampleClear': 'Clear examples',
     'exampleRecords': 'Example records',
     'homeRecent': 'Recent',
@@ -98,7 +114,10 @@ const Map<String, Map<String, String>> baseStrings = {
     'filterAll': 'All',
     'noRecordsTitle': 'No records',
     'noRecordsBody': 'Records you add are kept on this phone and work offline.',
-    'recordsCount': '{n} records',
+    'recordsCount.one': '{n} record',
+    'recordsCount.two': '{n} records',
+    'recordsCount.few': '{n} records',
+    'recordsCount.many': '{n} records',
     'addRecord': 'Add',
     'editRecord': 'Edit',
     'save': 'Save',
@@ -114,7 +133,10 @@ const Map<String, Map<String, String>> baseStrings = {
     'exported': 'Saved',
     'exportFailed': 'Could not save the file',
     'chapters': 'Chapters',
-    'itemsCount': '{n} items',
+    'itemsCount.one': '{n} item',
+    'itemsCount.two': '{n} items',
+    'itemsCount.few': '{n} items',
+    'itemsCount.many': '{n} items',
     'tasksDone': '{done} of {total}',
     'markAll': 'Mark all done',
     'resetProgress': 'Clear progress',
@@ -138,6 +160,7 @@ const Map<String, Map<String, String>> baseStrings = {
     'privacyBody':
         'Everything you enter stays on this phone. No account, no sign-in, no analytics, no server. Ads are served by Google and are off if you unlock Pro.',
     'version': 'Version',
+    'packageLabel': 'Package',
     'restorePurchases': 'Restore purchases',
     'proTitle': 'Unlock everything',
     'proBody': 'One payment. No subscription, no renewal, nothing to cancel.',
@@ -147,7 +170,13 @@ const Map<String, Map<String, String>> baseStrings = {
     'proThanks': 'Unlocked. Thank you.',
     'proActive': 'Unlocked',
     'freeLimitTitle': 'Free limit reached',
-    'freeLimitBody':
+    'freeLimitBody.one':
+        'The free version keeps {n} record. Unlock Pro for unlimited records, PDF export and no ads.',
+    'freeLimitBody.two':
+        'The free version keeps {n} records. Unlock Pro for unlimited records, PDF export and no ads.',
+    'freeLimitBody.few':
+        'The free version keeps {n} records. Unlock Pro for unlimited records, PDF export and no ads.',
+    'freeLimitBody.many':
         'The free version keeps {n} records. Unlock Pro for unlimited records, PDF export and no ads.',
     'unlockPro': 'Unlock Pro',
     'adsOff': 'No ads',
@@ -159,7 +188,10 @@ const Map<String, Map<String, String>> baseStrings = {
     'today': 'Today',
     'tomorrow': 'Tomorrow',
     'overdue': 'Overdue',
-    'dueIn': 'In {n} days',
+    'dueIn.one': 'In {n} day',
+    'dueIn.two': 'In {n} days',
+    'dueIn.few': 'In {n} days',
+    'dueIn.many': 'In {n} days',
     'days': 'days',
     'none': 'None',
     'total': 'Total',
@@ -219,8 +251,9 @@ const Map<String, Map<String, String>> baseStrings = {
     'homeUpcoming': 'القادم',
     'homeToday': 'اليوم',
     'exampleBanner': 'هذه سجلات مثال، ليست سجلاتك. لا يُحفظ شيء حتى تضيف سجلاتك.',
-    'exportTitle': 'صدّر الفصل',
-    'exportBody': 'ملف واحد فيه كل مقعد وصفه وتحذيراته. CSV يفتح في جدول، وPDF هو ما تطبعه.',
+    'exportTitle': 'تصدير',
+    'exportBody':
+        'ملف واحد فيه كل ما سجّلته. CSV يفتح في جدول، وPDF هو ما تطبعه.',
     'exampleClear': 'امسح الأمثلة',
     'exampleRecords': 'سجلات مثال',
     'homeRecent': 'الأحدث',
@@ -234,7 +267,10 @@ const Map<String, Map<String, String>> baseStrings = {
     'filterAll': 'الكل',
     'noRecordsTitle': 'لا توجد سجلات',
     'noRecordsBody': 'السجلات التي تضيفها تبقى على هذا الهاتف وتعمل دون إنترنت.',
-    'recordsCount': '{n} سجل',
+    'recordsCount.one': 'سجل واحد',
+    'recordsCount.two': 'سجلان',
+    'recordsCount.few': '{n} سجلات',
+    'recordsCount.many': '{n} سجلاً',
     'addRecord': 'إضافة',
     'editRecord': 'تعديل',
     'save': 'حفظ',
@@ -250,7 +286,10 @@ const Map<String, Map<String, String>> baseStrings = {
     'exported': 'تم الحفظ',
     'exportFailed': 'تعذر حفظ الملف',
     'chapters': 'الفصول',
-    'itemsCount': '{n} عنصر',
+    'itemsCount.one': 'عنصر واحد',
+    'itemsCount.two': 'عنصران',
+    'itemsCount.few': '{n} عناصر',
+    'itemsCount.many': '{n} عنصراً',
     'tasksDone': '{done} من {total}',
     'markAll': 'تحديد الكل',
     'resetProgress': 'مسح التقدم',
@@ -274,6 +313,7 @@ const Map<String, Map<String, String>> baseStrings = {
     'privacyBody':
         'كل ما تدخله يبقى على هذا الهاتف. لا حساب، ولا تسجيل دخول، ولا تحليلات، ولا خادم. الإعلانات من Google وتُطفأ عند فتح النسخة الكاملة.',
     'version': 'الإصدار',
+    'packageLabel': 'الحزمة',
     'restorePurchases': 'استعادة المشتريات',
     'proTitle': 'افتح كل شيء',
     'proBody': 'دفعة واحدة. بلا اشتراك، بلا تجديد، ولا شيء لإلغائه.',
@@ -283,8 +323,14 @@ const Map<String, Map<String, String>> baseStrings = {
     'proThanks': 'تم الفتح. شكراً لك.',
     'proActive': 'مفتوح',
     'freeLimitTitle': 'بلغت حد النسخة المجانية',
-    'freeLimitBody':
+    'freeLimitBody.one':
+        'النسخة المجانية تحفظ سجلاً واحداً. افتح النسخة الكاملة لسجلات بلا حد، وتصدير PDF، وبلا إعلانات.',
+    'freeLimitBody.two':
+        'النسخة المجانية تحفظ سجلين. افتح النسخة الكاملة لسجلات بلا حد، وتصدير PDF، وبلا إعلانات.',
+    'freeLimitBody.few':
         'النسخة المجانية تحفظ {n} سجلات. افتح النسخة الكاملة لسجلات بلا حد، وتصدير PDF، وبلا إعلانات.',
+    'freeLimitBody.many':
+        'النسخة المجانية تحفظ {n} سجلاً. افتح النسخة الكاملة لسجلات بلا حد، وتصدير PDF، وبلا إعلانات.',
     'unlockPro': 'افتح النسخة الكاملة',
     'adsOff': 'بلا إعلانات',
     'notNow': 'ليس الآن',
@@ -295,7 +341,10 @@ const Map<String, Map<String, String>> baseStrings = {
     'today': 'اليوم',
     'tomorrow': 'غداً',
     'overdue': 'متأخر',
-    'dueIn': 'بعد {n} يوم',
+    'dueIn.one': 'بعد يوم واحد',
+    'dueIn.two': 'بعد يومين',
+    'dueIn.few': 'بعد {n} أيام',
+    'dueIn.many': 'بعد {n} يوماً',
     'days': 'يوم',
     'none': 'لا شيء',
     'total': 'الإجمالي',
@@ -313,7 +362,7 @@ const Map<String, Map<String, String>> baseStrings = {
     'error': 'حدث خطأ',
     'sum': 'المجموع',
     'allTime': 'كل الوقت',
-    'last30': 'آخر 30 يوم',
+    'last30': 'آخر 30 يوماً',
     'searchEmpty': 'لا شيء يطابق هذا البحث',
     'addFirst': 'أضف الأول',
     'open': 'فتح',
