@@ -71,6 +71,11 @@ Arabic:
 The App Store description is the Google Play full description above, in the same
 two blocks. No separate text is kept, so the two stores cannot drift.
 
+## Links both stores require on the listing
+
+- Privacy policy: https://roidnet.com/links/app-privacy.html?utm_source=vocabnotebook
+- Terms of use: https://roidnet.com/links/app-terms.html?utm_source=vocabnotebook
+
 ## Declarations on the store page
 
 - Contains ads: yes, a banner. It is non-personalised only, and the app requests

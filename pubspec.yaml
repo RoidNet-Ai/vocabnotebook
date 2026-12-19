@@ -1,5 +1,5 @@
 name: vocabnotebook
-description: "A rent ledger for landlords with one to ten units: payments, deposits, repairs and a statement per unit. Offline, no account, Arabic and English."
+description: "A vocabulary notebook: the word, its meaning, an example, and a card that comes back until it is learned."
 publish_to: 'none'
 version: 1.0.0+1
 
