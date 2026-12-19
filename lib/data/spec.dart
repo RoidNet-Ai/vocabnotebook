@@ -221,6 +221,71 @@ class RecordSpec {
       );
 }
 
+
+/// A second record collection in the same app.
+///
+/// One app used to be one record type. A teacher's app is three jobs in one
+/// place, so a spec may declare more stores beside the primary one: a class
+/// list, a set of marking criteria. Each store carries its own record words,
+/// its own fields and its own first-run examples, and its own screen, so a
+/// store is a real surface rather than a filtered view of somebody else's
+/// fields.
+class ExtraStoreSpec {
+  ExtraStoreSpec({
+    required this.id,
+    required this.record,
+    required this.fields,
+    required this.examples,
+    required this.screen,
+    this.roster = false,
+    this.nameField = '',
+  });
+
+  final String id;
+  final RecordSpec record;
+  final List<FieldSpec> fields;
+  final List<Map<String, dynamic>> examples;
+
+  /// Which engine surface draws this store: 'grid' seats the rows, 'rubric'
+  /// marks them, 'plan' draws the week, 'list' is the plain list.
+  final String screen;
+
+  /// True when this store is the app's one list of people. The register picks
+  /// its names from it, the grid seats it, and a name typed into a record is
+  /// added to it rather than living only on that record.
+  final bool roster;
+
+  /// The field on this store that holds a person's name. Defaults to the
+  /// record's title field.
+  final String nameField;
+
+  String get personField => nameField.isEmpty ? record.titleField : nameField;
+
+  FieldSpec? field(String fieldId) {
+    for (final f in fields) {
+      if (f.id == fieldId) return f;
+    }
+    return null;
+  }
+
+  factory ExtraStoreSpec.fromJson(Map<String, dynamic> m) => ExtraStoreSpec(
+        id: _s(m, 'id'),
+        record: RecordSpec.fromJson(
+          (m['record'] is Map)
+              ? (m['record'] as Map).cast<String, dynamic>()
+              : <String, dynamic>{},
+        ),
+        fields: _list(m, 'fields').map(FieldSpec.fromJson).toList(),
+        examples: _list(m, 'examples')
+            .whereType<Map>()
+            .map((e) => e.cast<String, dynamic>())
+            .toList(),
+        screen: _s(m, 'screen', 'list'),
+        roster: m['roster'] == true,
+        nameField: _s(m, 'nameField'),
+      );
+}
+
 class TabSpec {
   TabSpec(this.id, this.labelEn, this.labelAr, this.icon);
   final String id;
@@ -338,6 +403,7 @@ class AppSpec {
     required this.signature,
     required this.tabs,
     required this.examples,
+    this.extraStores = const [],
     this.lookup = '',
   });
 
@@ -371,6 +437,10 @@ class AppSpec {
   /// First-run example records. They are labelled as examples on every screen
   /// until the user adds a record of their own or clears them.
   final List<Map<String, dynamic>> examples;
+
+  /// The other record collections this app holds, beside the primary one. An
+  /// app with none behaves exactly as it did before this existed.
+  final List<ExtraStoreSpec> extraStores;
 
   /// Which online lookup, if any, the record form offers: 'citation' resolves a
   /// DOI against Crossref and an ISBN against OpenLibrary. Empty means none.
@@ -429,6 +499,7 @@ class AppSpec {
             : <String, dynamic>{},
       ),
       fields: _list(m, 'fields').map(FieldSpec.fromJson).toList(),
+      extraStores: _list(m, 'extraStores').map(ExtraStoreSpec.fromJson).toList(),
       tools: _list(m, 'tools').map(ToolSpec.fromJson).toList(),
       strings: strings,
     );

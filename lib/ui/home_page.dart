@@ -7,8 +7,10 @@ import '../data/store.dart';
 import 'paywall.dart';
 import 'record_editor.dart';
 import 'record_view.dart';
+import 'library_page.dart';
 import 'records_page.dart';
 import 'signature.dart';
+import 'tools_page.dart';
 import 'widgets.dart';
 
 class HomePage extends StatelessWidget {
@@ -98,10 +100,54 @@ class HomePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (c.spec.extraStores.isNotEmpty) TodayLine(controller: c),
                 if (signatureBlock(c, context) case final block?)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: block,
+                  ),
+                // A merged app holds more than one tool, so home says what each
+                // one holds right now: the seats and the warnings, the criteria
+                // and the mark they add to. The teacher's day is the list under
+                // this, and the tools are one line each, not a second app each.
+                if (c.spec.extraStores.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ToolStrip(controller: c),
+                  ),
+                // Content and calculators are shipped by the app, so home has
+                // to lead to them. A screen with no route is content nobody can
+                // read: an app carried a library of chapters and no tab or card
+                // opened it. Each entry appears only when the app carries that
+                // content, and never when a tab already opens the same page.
+                if (c.content.chapters.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _HomeLink(
+                      icon: Icons.menu_book_outlined,
+                      title: s.t('tabLibrary'),
+                      subtitle: s.tn('itemsCount', c.content.itemCount),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LibraryPage(),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (c.spec.tools.isNotEmpty &&
+                    !c.spec.tabs.any((t) => t.id == 'tools'))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _HomeLink(
+                      icon: Icons.calculate_outlined,
+                      title: s.t('toolsTitle'),
+                      subtitle: s.t('toolsIntro'),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ToolsPage(),
+                        ),
+                      ),
+                    ),
                   ),
                 if (variant == 'counter')
                   SectionCard(
@@ -333,6 +379,54 @@ class HomePage extends StatelessWidget {
           ),
           const BannerAdBar(),
         ],
+      ),
+    );
+  }
+}
+
+/// One line on home that opens a screen the app ships but no tab carries.
+class _HomeLink extends StatelessWidget {
+  const _HomeLink({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = Palette.of(AppScope.of(context).spec, theme.brightness);
+    return SectionCard(
+      child: InkWell(
+        onTap: onTap,
+        child: Row(
+          children: [
+            Icon(icon, color: p.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: p.inkSoft),
+          ],
+        ),
       ),
     );
   }

@@ -217,8 +217,13 @@ class WeekFigure extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   names[i],
+                  textDirection: TextDirection.rtl,
+                  // 9px put the three dots of ث and the dot of ح into one blur,
+                  // and a reader then sees the neighbouring letter. The label
+                  // has to be legible at 1x or it is a claim about a glyph
+                  // nobody can check.
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 11,
                     fontWeight: i == todayIndex ? FontWeight.w800 : FontWeight.w500,
                     color: colour.withValues(alpha: i == todayIndex ? 1 : 0.6),
                   ),

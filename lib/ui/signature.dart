@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart';
+
 import '../core/theme.dart';
 import '../data/store.dart';
 import 'figures.dart';
@@ -463,9 +465,15 @@ class _ReportCard extends StatelessWidget {
 /// the half-column at the edge is a visible hint that the week continues
 /// instead of a clipped column.
 class _WeekGrid extends StatefulWidget {
-  const _WeekGrid({required this.c, required this.arabic});
+  const _WeekGrid({required this.c, required this.arabic, this.storeId});
   final AppController c;
   final bool arabic;
+
+  /// Which store the week is drawn from: null is the app's primary records,
+  /// a store id is a second collection (the plan of a merged app). The card
+  /// reads that store's own field names, so the same week works for lessons
+  /// and for anything else a spec keeps as its own collection.
+  final String? storeId;
 
   @override
   State<_WeekGrid> createState() => _WeekGridState();
@@ -479,11 +487,22 @@ class _WeekGridState extends State<_WeekGrid> {
   @override
   void initState() {
     super.initState();
-    final todayIndex = DateTime.now().weekday - 1;
+    final todayIndex = weekDayIndex(DateTime.now());
     // One column of context before today, so today is not jammed against the
     // left edge, and the days after it stay reachable by scrolling.
     final offset = (todayIndex - 1) * (_columnWidth + _gap);
     _scroll = ScrollController(initialScrollOffset: offset < 0 ? 0 : offset);
+    // In a right-to-left layout the strip starts at its right edge, so the same
+    // offset lands at the wrong end of the week: the Arabic frame opened on
+    // Saturday with the earlier days clipped. Position it from the other edge
+    // once the strip has a width.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (Directionality.of(context) != TextDirection.rtl) return;
+      final max = _scroll.position.maxScrollExtent;
+      final target = (max - offset).clamp(0.0, max);
+      if ((_scroll.offset - target).abs() > 0.5) _scroll.jumpTo(target);
+    });
   }
 
   @override
@@ -497,63 +516,110 @@ class _WeekGridState extends State<_WeekGrid> {
     final c = widget.c;
     final arabic = widget.arabic;
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final records = c.sortedRecords
-        .where((r) => _date(r, 'date') != null)
+    final store = widget.storeId == null ? null : c.extraStore(widget.storeId!);
+    final record = store?.record ?? c.spec.record;
+    final rows = store == null
+        ? c.sortedRecords
+        : [...c.extraRecordsOf(store.id)]..sort((a, b) {
+            final da = _date(a, record.dateField);
+            final db = _date(b, record.dateField);
+            if (da == null) return 1;
+            if (db == null) return -1;
+            return da.compareTo(db);
+          });
+    final records = rows
+        .where((r) => _date(r, record.dateField) != null)
         .toList();
+    if (records.isEmpty && store != null) {
+      // A store with nothing in it yet still owns its screen: the week is the
+      // empty week, not a blank tab.
+    }
     if (records.isEmpty) return const SizedBox.shrink();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final monday = today.subtract(Duration(days: now.weekday - 1));
-    final days = List.generate(7, (i) => monday.add(Duration(days: i)));
-    const namesEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    // One week start for the whole app: Sunday. The strip, the day cards and
+    // the counter all come from weekStart, so a lesson on a Sunday lands in the
+    // first column instead of wrapping to the last.
+    final firstDay = weekStart(today);
+    final days = List.generate(7, (i) => firstDay.add(Duration(days: i)));
+    const namesEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const namesAr = [
+      'الأحد',
       'الاثنين',
       'الثلاثاء',
       'الأربعاء',
       'الخميس',
       'الجمعة',
       'السبت',
-      'الأحد',
     ];
 
-    final thisMonday = monday;
-    final lastMonday = monday.subtract(const Duration(days: 7));
+    final thisMonday = firstDay;
+    final lastMonday = firstDay.subtract(const Duration(days: 7));
     bool inWeek(DateTime d, DateTime start) {
       final end = start.add(const Duration(days: 7));
       return !d.isBefore(start) && d.isBefore(end);
     }
 
     final lastWeek = records.where((r) {
-      final d = _date(r, 'date');
+      final d = _date(r, record.dateField);
       return d != null && inWeek(d, lastMonday);
     }).toList();
     final already = records
         .where((r) {
-          final d = _date(r, 'date');
+          final d = _date(r, record.dateField);
           return d != null && inWeek(d, thisMonday);
         })
-        .map((r) => '${_text(r, 'klass')}|${_text(r, 'topic')}')
+        .map((r) => '${_text(r, record.groupField)}|${_text(r, record.titleField)}')
         .toSet();
 
     Future<void> copyLastWeek() async {
       final stamp = DateTime.now().microsecondsSinceEpoch;
-      final next = [...c.records];
+      final next = [...(store == null ? c.records : c.extraRecordsOf(store.id))];
       var i = 0;
       for (final r in lastWeek) {
-        final key = '${_text(r, 'klass')}|${_text(r, 'topic')}';
+        final key = '${_text(r, record.groupField)}|${_text(r, record.titleField)}';
         if (already.contains(key)) continue;
-        final d = _date(r, 'date')!.add(const Duration(days: 7));
+        final d = _date(r, record.dateField)!.add(const Duration(days: 7));
         next.add({
           ...r,
           'id': '${stamp + i++}',
           'createdAt': now.toIso8601String(),
           'updatedAt': now.toIso8601String(),
-          'date': isoDate(d),
-          'taught': false,
+          record.dateField: isoDate(d),
+          if (record.doneField.isNotEmpty) record.doneField: false,
         });
       }
-      await c.replaceAll(next);
+      if (store == null) {
+        await c.replaceAll(next);
+      } else {
+        await c.replaceExtra(store.id, next);
+      }
     }
+
+    // Minutes per day, from the same rows the columns show. A teacher plans in
+    // periods, and a week of seven lesson titles with no time on it does not say
+    // whether the week is full or empty.
+    final amountField = record.amountField;
+    final amountIsMoney =
+        (store == null ? c.spec.field(amountField) : store.field(amountField))
+                ?.isMoney ??
+            false;
+    final dayMinutes = <num>[
+      for (var i = 0; i < 7; i++)
+        amountField.isEmpty || amountIsMoney
+            ? 0
+            : records.where((r) {
+                final d = _date(r, record.dateField);
+                return d != null &&
+                    d.year == days[i].year &&
+                    d.month == days[i].month &&
+                    d.day == days[i].day;
+              }).fold<num>(0, (a, r) {
+                final v = r[amountField];
+                if (v is num) return a + v;
+                return a + (num.tryParse('${v ?? ''}'.trim()) ?? 0);
+              }),
+    ];
 
     return _SignatureCard(
       title: arabic ? 'أسبوعي' : 'This week',
@@ -583,10 +649,10 @@ class _WeekGridState extends State<_WeekGrid> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: p.ink.withValues(
-                          alpha: i == now.weekday - 1 ? 0.08 : 0.04,
+                          alpha: i == weekDayIndex(now) ? 0.08 : 0.04,
                         ),
                         borderRadius: BorderRadius.circular(12),
-                        border: i == now.weekday - 1
+                        border: i == weekDayIndex(now)
                             ? Border.all(color: p.primary, width: 1.5)
                             : null,
                       ),
@@ -602,7 +668,7 @@ class _WeekGridState extends State<_WeekGrid> {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              if (i == now.weekday - 1) ...[
+                              if (i == weekDayIndex(now)) ...[
                                 const SizedBox(width: 4),
                                 Container(
                                   width: 6,
@@ -615,9 +681,23 @@ class _WeekGridState extends State<_WeekGrid> {
                               ],
                             ],
                           ),
+                          if (dayMinutes[i] > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                arabic
+                                    ? '${dayMinutes[i]} دقيقة'
+                                    : '${dayMinutes[i]} min',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.ink.withValues(alpha: 0.55),
+                                ),
+                              ),
+                            ),
                           const SizedBox(height: 6),
                           for (final r in records.where((r) {
-                            final d = _date(r, 'date');
+                            final d = _date(r, record.dateField);
                             return d != null &&
                                 d.year == days[i].year &&
                                 d.month == days[i].month &&
@@ -631,12 +711,15 @@ class _WeekGridState extends State<_WeekGrid> {
                               ),
                               decoration: BoxDecoration(
                                 color: p.primary.withValues(
-                                  alpha: c.isDone(r) ? 0.2 : 0.1,
+                                  alpha: (record.doneField.isNotEmpty &&
+                                          r[record.doneField] == true)
+                                      ? 0.2
+                                      : 0.1,
                                 ),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                '${_text(r, 'klass')} · ${_text(r, 'topic')}',
+                                '${_text(r, record.groupField)} · ${_text(r, record.titleField)}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   height: 1.3,
@@ -655,19 +738,19 @@ class _WeekGridState extends State<_WeekGrid> {
             counts: [
               for (var i = 0; i < 7; i++)
                 records.where((r) {
-                  final d = _date(r, 'date');
+                  final d = _date(r, record.dateField);
                   return d != null &&
                       d.year == days[i].year &&
                       d.month == days[i].month &&
                       d.day == days[i].day;
                 }).length,
             ],
-            todayIndex: now.weekday - 1,
+            todayIndex: weekDayIndex(now),
             colour: p.primary,
             track: p.ink.withValues(alpha: 0.06),
             names: arabic
-                ? const ['اث', 'ثل', 'أر', 'خم', 'جم', 'سب', 'أح']
-                : const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+                ? const ['أح', 'اث', 'ثل', 'أر', 'خم', 'جم', 'سب']
+                : const ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
           ),
           if (lastWeek.isNotEmpty)
             Align(
@@ -683,6 +766,20 @@ class _WeekGridState extends State<_WeekGrid> {
         ],
       ),
     );
+  }
+}
+
+/// The week card, for any store. A screen outside the home signature draws the
+/// same card over the store it owns, so a merged app has one week view rather
+/// than a second one that drifts.
+class WeekPlanCard extends StatelessWidget {
+  const WeekPlanCard({super.key, this.storeId});
+  final String? storeId;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppScope.of(context);
+    return _WeekGrid(c: c, arabic: c.arabic, storeId: storeId);
   }
 }
 

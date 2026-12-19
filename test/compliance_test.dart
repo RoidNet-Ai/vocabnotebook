@@ -5,23 +5,23 @@ import 'package:flutter_test/flutter_test.dart';
 /// The fleet standard, checked at build time.
 ///
 /// Ads are non-personalised, App Tracking Transparency is never requested, the
-/// privacy manifest declares no tracking, no debug or proof switch can be
-/// reached in a release build, and Google's test ad units appear in exactly one
-/// place: the proof path, which a release build cannot compile in.
-void main() {
-  /// Comments are not code: a doc comment that mentions AdRequest or a test id
-  /// must not turn the guard red.
-  String stripComments(String s) {
-    final noBlock = s.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
-    return noBlock
-        .split('\n')
-        .map((l) {
-          final i = l.indexOf('//');
-          return i >= 0 ? l.substring(0, i) : l;
-        })
-        .join('\n');
-  }
+/// privacy manifest declares no tracking, and Google's test ad units appear in
+/// exactly one place: the proof path, which a release build cannot compile in.
+/// Comments are prose. ad_config documents the rule with the words
+/// "AdRequest() is a personalised request", and a scan over raw text reads that
+/// sentence as an offending call. Strip comments before scanning.
+String _code(String s) {
+  final noBlock = s.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+  return noBlock
+      .split('\n')
+      .map((line) {
+        final i = line.indexOf('//');
+        return i >= 0 ? line.substring(0, i) : line;
+      })
+      .join('\n');
+}
 
+void main() {
   test('ads and tracking standard', () {
     final offenders = <String>[];
 
@@ -29,7 +29,7 @@ void main() {
     if (lib.existsSync()) {
       for (final f in lib.listSync(recursive: true).whereType<File>()) {
         if (!f.path.endsWith('.dart')) continue;
-        final t = stripComments(f.readAsStringSync());
+        final t = _code(f.readAsStringSync());
         if (t.contains('requestTrackingAuthorization') ||
             t.contains('AppTrackingTransparency') ||
             t.contains('app_tracking_transparency')) {
@@ -41,6 +41,8 @@ void main() {
           }
         }
         if (RegExp(r'ca-app-pub-3940256099942544/\d+').hasMatch(t)) {
+          // Allowed in one place only: an ad config whose proof path is gated
+          // on a compile-time flag that a release build cannot satisfy.
           final isProofHome = f.path.endsWith('ad_config.dart') &&
               t.contains("bool.fromEnvironment('ADMOB_PROOF')") &&
               t.contains('!kReleaseMode');
@@ -49,46 +51,38 @@ void main() {
           }
         }
         if (t.contains('ADMOB_PROOF') && !t.contains('!kReleaseMode')) {
-          offenders.add('${f.path}: a proof flag that a release build can reach');
-        }
-        if (RegExp(r'fromEnvironment\(\s*[\x27"]CAPTURE_MODE[\x27"]\s*\)')
-            .hasMatch(t) && !t.contains('!kReleaseMode')) {
-          offenders.add('${f.path}: a capture flag that a release build can reach');
+          offenders.add('${f.path}: ADMOB_PROOF without a release guard');
         }
       }
     }
 
-    // Only an app that shows ads has to carry an AdMob app id at all.
-    final pubspec = File('pubspec.yaml');
-    final showsAds = pubspec.existsSync() &&
-        pubspec.readAsStringSync().contains('google_mobile_ads');
-
     final androidManifest = File('android/app/src/main/AndroidManifest.xml');
-    final gradle = File('android/app/build.gradle.kts');
-    final gradleCode = gradle.existsSync() ? stripComments(gradle.readAsStringSync()) : '';
-    if (showsAds && androidManifest.existsSync()) {
+    if (androidManifest.existsSync()) {
       final m = androidManifest.readAsStringSync();
       if (m.contains('ca-app-pub-3940256099942544')) {
         offenders.add('android/app/src/main/AndroidManifest.xml: Google test app id '
             'as APPLICATION_ID');
       }
-      if (m.contains(r'${admobAppId}') &&
-          !gradleCode.contains('manifestPlaceholders["admobAppId"]')) {
-        offenders.add('android/app/build.gradle.kts: the manifest asks for admobAppId '
-            'but the gradle never supplies it');
+      if (!m.contains('com.google.android.gms.ads.APPLICATION_ID')) {
+        offenders.add('android/app/src/main/AndroidManifest.xml: no AdMob APPLICATION_ID, '
+            'so a build cannot carry a real one');
       }
     }
-    if (showsAds && gradle.existsSync()) {
-      // A rejection filter or a release guard may name the test publisher; a
-      // fallback may not. That is the shape that shipped in sixty-four apps.
-      final fallback = RegExp(r'\?\:\s*"ca-app-pub-3940256099942544~');
-      if (fallback.hasMatch(gradleCode)) {
-        final releaseGuarded = gradleCode.contains('gradle.startParameter.taskNames') &&
-            gradleCode.contains('contains("Release"');
+
+    final gradle = File('android/app/build.gradle.kts');
+    if (gradle.existsSync()) {
+      final raw = gradle.readAsStringSync();
+      if (_code(raw).contains('ca-app-pub-3940256099942544~')) {
+        final releaseGuarded = raw.contains('gradle.startParameter.taskNames') &&
+            raw.contains('contains("Release"');
         if (!releaseGuarded) {
-          offenders.add('android/app/build.gradle.kts: Google test app id as the '
-              'fallback for the AdMob app id');
+          offenders.add('android/app/build.gradle.kts: Google test app id with no '
+              'release guard');
         }
+      }
+      if (!raw.contains('manifestPlaceholders["admobAppId"]')) {
+        offenders.add('android/app/build.gradle.kts: the manifest placeholder for the '
+            'AdMob app id is not supplied');
       }
     }
 

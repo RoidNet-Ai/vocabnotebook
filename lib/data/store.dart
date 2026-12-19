@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' as ui;
 
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show ByteData, rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -93,12 +93,30 @@ String isoDate(DateTime date) {
 /// rather than going stale on the day the spec was written. A card that
 /// reserves height and shows nothing is the empty screen the examples exist to
 /// prevent.
+
+/// The week starts on Sunday, in one place. A week strip, the day cards above it
+/// and the "this week" counter all read this, so they cannot disagree about
+/// which day the week begins on.
+const int weekStartsOn = DateTime.sunday;
+
+/// The first day of the week that contains [day], at midnight.
+DateTime weekStart(DateTime day) {
+  final d = DateTime(day.year, day.month, day.day);
+  return d.subtract(Duration(days: d.weekday % 7));
+}
+
+/// A day's column in a Sunday-first week: Sunday is 0, Saturday is 6.
+int weekDayIndex(DateTime day) => day.weekday % 7;
+
 String resolveExampleDate(String token) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   var base = today;
   var rest = token.substring(1);
   if (rest.startsWith('monday')) {
+    // The token names Monday, so this stays Monday even though the app's week
+    // now starts on Sunday: a seed that says @monday means that weekday, not
+    // "the first day of the week".
     base = today.subtract(Duration(days: today.weekday - 1));
     rest = rest.substring('monday'.length);
   } else if (rest.startsWith('today')) {
@@ -151,6 +169,24 @@ DateTime? parseDate(Object? value) {
   return null;
 }
 
+
+/// An example record is seeded in the language the app is in, so an Arabic
+/// screen never carries English mock data. A field value may be a map with
+/// 'en' and 'ar'; anything else is used as it stands.
+Map<String, dynamic> localizeExample(Map<String, dynamic> e, bool arabic) {
+    final out = <String, dynamic>{};
+    e.forEach((k, v) {
+      var value = v;
+      if (v is Map && (v.containsKey('en') || v.containsKey('ar'))) {
+        value = arabic ? (v['ar'] ?? v['en']) : (v['en'] ?? v['ar']);
+      }
+      out[k] = value is String && value.startsWith('@')
+          ? resolveExampleDate(value)
+          : value;
+    });
+    return out;
+  }
+
 class AppController extends ChangeNotifier {
   AppController._(this.spec, this.content, this._prefs) {
     _stringsEn = L('en', {...baseStrings['en']!, ...?spec.strings['en']});
@@ -172,12 +208,24 @@ class AppController extends ChangeNotifier {
   /// shows a marker while this holds, so example data can never be mistaken
   /// for the user's own.
   bool examplesActive = false;
+
+  /// The app's other record collections, by store id. Empty for every app that
+  /// declares none, which is most of them.
+  final Map<String, List<Map<String, dynamic>>> extraRecords = {};
+
+  /// True while a store still shows the spec's examples, so the same marker
+  /// that guards the primary set guards these.
+  final Map<String, bool> extraExamplesActive = {};
   Map<String, bool> taskState = {};
 
   static Future<AppController> load() async {
-    final specJson = jsonDecode(await rootBundle.loadString('assets/spec.json'));
+    // Read the bytes and decode them here rather than through loadString: on a
+    // string over 50 KB that path hands the decode to a compute() isolate, and
+    // in a widget test the isolate never answers, so the app never opens. The
+    // bytes path is the same data with no isolate in it.
+    final specJson = jsonDecode(_decodeAsset(await rootBundle.load('assets/spec.json')));
     final contentJson =
-        jsonDecode(await rootBundle.loadString('assets/content.json'));
+        jsonDecode(_decodeAsset(await rootBundle.load('assets/content.json')));
     final prefs = await SharedPreferences.getInstance();
     final controller = AppController._(
       AppSpec.fromJson((specJson as Map).cast<String, dynamic>()),
@@ -190,19 +238,45 @@ class AppController extends ChangeNotifier {
     controller.taskState = controller._decodeTasks(prefs.getString('tasks'));
     final seeded = prefs.getBool('examples_seeded') ?? false;
     if (!seeded && controller.spec.examples.isNotEmpty) {
-      controller.records = controller.spec.examples.map((e) {
-        final resolved = <String, dynamic>{};
-        e.forEach((k, v) {
-          resolved[k] =
-              v is String && v.startsWith('@') ? resolveExampleDate(v) : v;
-        });
-        return resolved;
-      }).toList();
+      controller.records = controller.spec.examples
+          .map((e) => localizeExample(e, controller.arabic))
+          .toList();
       controller.examplesActive = true;
       await prefs.setBool('examples_seeded', true);
     }
+    for (final store in controller.spec.extraStores) {
+      final saved = controller._decodeRecords(prefs.getString('records_${store.id}'));
+      if (saved.isNotEmpty) {
+        controller.extraRecords[store.id] = saved;
+        continue;
+      }
+      // The flag is what says "this store has been seeded". Without it an
+      // empty store is re-seeded with the examples every time the app opens,
+      // so a teacher who cleared her roster finds eight strange children in it
+      // the next morning.
+      final seeded = prefs.getBool('extra_seeded_${store.id}') ?? false;
+      if (store.examples.isEmpty || seeded) {
+        controller.extraRecords[store.id] = [];
+        continue;
+      }
+      controller.extraRecords[store.id] = store.examples
+          .map((e) => localizeExample(e, controller.arabic))
+          .toList();
+      controller.extraExamplesActive[store.id] = true;
+      await prefs.setBool('extra_seeded_${store.id}', true);
+    }
+    // An app that gains a roster after people have used it already holds
+    // registers written without one. Those rows name a child in a text field,
+    // and a roster that ignores them orphans every class the teacher has
+    // already taken. So the names on existing records become roster rows, once,
+    // before any screen reads either.
+    await controller._migrateRegisterIntoRoster(prefs);
     return controller;
   }
+
+  static String _decodeAsset(ByteData data) => utf8.decode(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
 
   List<Map<String, dynamic>> _decodeRecords(String? raw) {
     if (raw == null || raw.isEmpty) return [];
@@ -245,6 +319,22 @@ class AppController extends ChangeNotifier {
   Future<void> setLanguage(String value) async {
     language = value;
     await _prefs.setString('language', value);
+    // Examples are the spec's words, not the user's, so a language switch
+    // re-seeds them in the new language rather than leaving English rows on an
+    // Arabic screen. Rows the user added are untouched: this only runs while the
+    // example set is still the example set.
+    if (examplesActive) {
+      records = spec.examples
+          .map((e) => localizeExample(e, arabic))
+          .toList();
+    }
+    for (final store in spec.extraStores) {
+      if (extraExamplesActive[store.id] == true) {
+        extraRecords[store.id] = store.examples
+            .map((e) => localizeExample(e, arabic))
+            .toList();
+      }
+    }
     notifyListeners();
   }
 
@@ -324,13 +414,13 @@ class AppController extends ChangeNotifier {
   int countThisWeek() {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final monday = today.subtract(Duration(days: today.weekday - 1));
-    final sunday = monday.add(const Duration(days: 6));
+    final first = weekStart(today);
+    final last = first.add(const Duration(days: 6));
     return records.where((r) {
       final date = parseDate(r[spec.record.dateField]);
       if (date == null) return false;
       final day = DateTime(date.year, date.month, date.day);
-      return !day.isBefore(monday) && !day.isAfter(sunday);
+      return !day.isBefore(first) && !day.isAfter(last);
     }).length;
   }
 
@@ -398,6 +488,119 @@ class AppController extends ChangeNotifier {
 
   Future<void> _persistRecords() async {
     await _prefs.setString('records', jsonEncode(records));
+  }
+
+  // Second stores ----------------------------------------------------------
+
+  /// The app's one list of people, when it declares one.
+  ExtraStoreSpec? get rosterStore {
+    for (final s in spec.extraStores) {
+      if (s.roster) return s;
+    }
+    return null;
+  }
+
+  /// Everyone the roster holds, by name, in the order they were added.
+  List<String> get rosterNames {
+    final store = rosterStore;
+    if (store == null) return const [];
+    return [
+      for (final r in extraRecordsOf(store.id))
+        if ('${r[store.personField] ?? ''}'.trim().isNotEmpty)
+          '${r[store.personField]}'.trim(),
+    ];
+  }
+
+  /// Add a name to the roster if it is not there yet. Returns true when a row
+  /// was written, so a caller can tell "already known" from "added".
+  Future<bool> ensureOnRoster(String name) async {
+    final store = rosterStore;
+    final trimmed = name.trim();
+    if (store == null || trimmed.isEmpty) return false;
+    if (rosterNames.contains(trimmed)) return false;
+    final rows = [...extraRecordsOf(store.id)];
+    final now = DateTime.now();
+    rows.add({
+      'id': '${now.microsecondsSinceEpoch}',
+      'createdAt': now.toIso8601String(),
+      'updatedAt': now.toIso8601String(),
+      store.personField: trimmed,
+    });
+    await replaceExtra(store.id, rows);
+    return true;
+  }
+
+  /// Every name a record already carries joins the roster, once. The flag is
+  /// what makes it once: a teacher who deletes a child from the roster must not
+  /// find them back the next time the app opens.
+  Future<void> _migrateRegisterIntoRoster(SharedPreferences prefs) async {
+    final store = rosterStore;
+    if (store == null) return;
+    if (prefs.getBool('roster_migrated') == true) return;
+    final field = spec.record.titleField;
+    final known = rosterNames.toSet();
+    final rows = [...extraRecordsOf(store.id)];
+    final now = DateTime.now();
+    var added = 0;
+    for (final r in records) {
+      final name = '${r[field] ?? ''}'.trim();
+      if (name.isEmpty || known.contains(name)) continue;
+      known.add(name);
+      rows.add({
+        'id': '${now.microsecondsSinceEpoch + added}',
+        'createdAt': now.toIso8601String(),
+        'updatedAt': now.toIso8601String(),
+        store.personField: name,
+      });
+      added++;
+    }
+    if (added > 0) {
+      extraRecords[store.id] = rows;
+      extraExamplesActive[store.id] = false;
+      await prefs.setString('records_${store.id}', jsonEncode(rows));
+    }
+    await prefs.setBool('roster_migrated', true);
+  }
+
+  ExtraStoreSpec? extraStore(String storeId) {
+    for (final s in spec.extraStores) {
+      if (s.id == storeId) return s;
+    }
+    return null;
+  }
+
+  List<Map<String, dynamic>> extraRecordsOf(String storeId) =>
+      extraRecords[storeId] ?? const [];
+
+  bool extraExamplesOn(String storeId) => extraExamplesActive[storeId] == true;
+
+  /// One write for a whole store, for an action that seats or marks a class at
+  /// once: a save per row would be a rebuild of the grid per row.
+  Future<void> replaceExtra(String storeId, List<Map<String, dynamic>> next) async {
+    extraRecords[storeId] = next;
+    extraExamplesActive[storeId] = false;
+    await _prefs.setString('records_$storeId', jsonEncode(next));
+    notifyListeners();
+  }
+
+  Future<void> saveExtra(String storeId, Map<String, dynamic> record) async {
+    extraExamplesActive[storeId] = false;
+    final rows = extraRecords.putIfAbsent(storeId, () => []);
+    final id = record['id'];
+    final index = rows.indexWhere((r) => r['id'] == id);
+    if (index >= 0) {
+      rows[index] = record;
+    } else {
+      rows.add(record);
+    }
+    await _prefs.setString('records_$storeId', jsonEncode(rows));
+    notifyListeners();
+  }
+
+  Future<void> deleteExtra(String storeId, String id) async {
+    extraRecords[storeId]?.removeWhere((r) => r['id'] == id);
+    await _prefs.setString('records_$storeId', jsonEncode(extraRecordsOf(storeId)));
+    notifyListeners();
   }
 
   bool get atFreeLimit => records.length >= spec.freeLimit;

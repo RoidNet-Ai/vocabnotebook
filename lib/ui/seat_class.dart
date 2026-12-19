@@ -9,7 +9,7 @@ import '../data/store.dart';
 /// then respects the two rules the app already checks: a keep-apart pair is not
 /// put side by side or back to back, and a student who needs the front lands in
 /// the first two rows.
-Future<void> showSeatClassSheet(BuildContext context) async {
+Future<void> showSeatClassSheet(BuildContext context, {String? storeId}) async {
   final c = AppScope.of(context);
   final arabic = c.arabic;
   final p = Palette.of(c.spec, Theme.of(context).brightness);
@@ -123,9 +123,14 @@ Future<void> showSeatClassSheet(BuildContext context) async {
                         names: list,
                         layout: layout,
                         columns: columns,
+                        storeId: storeId,
                       );
                       Navigator.of(sheetContext).pop();
-                      await c.replaceAll(seated);
+                      if (storeId == null) {
+                        await c.replaceAll(seated);
+                      } else {
+                        await c.replaceExtra(storeId, seated);
+                      }
                     },
                     child: Text(arabic ? 'أجلسهم' : 'Seat them'),
                   ),
@@ -149,14 +154,18 @@ List<Map<String, dynamic>> _seat(
   required List<String> names,
   required int layout,
   required int columns,
+  String? storeId,
 }) {
-  final existing = {for (final r in c.records) '${r['student'] ?? ''}': r};
+  // In a merged app the class list is its own store, so the seating action reads
+  // and writes that store and never the lesson records beside it.
+  final source = storeId == null ? c.records : c.extraRecordsOf(storeId);
+  final existing = {for (final r in source) '${r['student'] ?? ''}': r};
   final front = <String>{
-    for (final r in c.records)
+    for (final r in source)
       if (r['front'] == true) '${r['student'] ?? ''}',
   };
   final pairs = <String, String>{
-    for (final r in c.records)
+    for (final r in source)
       if ('${r['pair'] ?? ''}'.isNotEmpty) '${r['student'] ?? ''}': '${r['pair']}',
   };
 

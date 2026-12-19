@@ -13,8 +13,11 @@ class AdConfig {
 
   static const String testPublisher = 'ca-app-pub-3940256099942544';
 
-  static const bool proofMode =
-      bool.fromEnvironment('ADMOB_PROOF') && !kReleaseMode;
+  /// Proof builds may serve Google's public test ads so a device can prove the
+  /// ad path end to end. The flag is a compile-time constant ANDed with
+  /// kReleaseMode, also a compile-time constant, so a release build cannot take
+  /// this path at all: it is not "unused", it is compiled out.
+  static const bool proofMode = bool.fromEnvironment('ADMOB_PROOF') && !kReleaseMode;
 
   /// Every banner in this engine asks for non-personalised ads, because the
   /// store listing declares no tracking and no ATT prompt. A default
@@ -49,12 +52,31 @@ class AdConfig {
   static const String _iosRewarded =
       String.fromEnvironment('ADMOB_REWARDED_IOS');
 
+  /// Google's public test units. Used only when [proofMode] is true, which a
+  /// release build can never be.
+  static const String _proofBannerAndroid =
+      'ca-app-pub-3940256099942544/6300978111';
+  static const String _proofBannerIos =
+      'ca-app-pub-3940256099942544/2934735716';
+  static const String _proofInterstitialAndroid =
+      'ca-app-pub-3940256099942544/1033173712';
+  static const String _proofInterstitialIos =
+      'ca-app-pub-3940256099942544/4411468910';
+
+  /// A real id when there is one; otherwise the proof unit in a proof build;
+  /// otherwise empty, which disables the placement. There is no other fallback.
+  static String _unit(String real, String proof) =>
+      real.isNotEmpty ? real : (proofMode ? proof : '');
+
   static bool get isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
   static String get appId => isIos ? _iosAppId : _androidAppId;
-  static String get bannerUnitId => isIos ? _iosBanner : _androidBanner;
-  static String get interstitialUnitId =>
-      isIos ? _iosInterstitial : _androidInterstitial;
+  static String get bannerUnitId => _unit(
+      isIos ? _iosBanner : _androidBanner,
+      isIos ? _proofBannerIos : _proofBannerAndroid);
+  static String get interstitialUnitId => _unit(
+      isIos ? _iosInterstitial : _androidInterstitial,
+      isIos ? _proofInterstitialIos : _proofInterstitialAndroid);
   static String get appOpenUnitId => isIos ? _iosAppOpen : _androidAppOpen;
   static String get nativeUnitId => isIos ? _iosNative : _androidNative;
   static String get rewardedUnitId => isIos ? _iosRewarded : _androidRewarded;

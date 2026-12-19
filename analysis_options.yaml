@@ -18,6 +18,11 @@ analyzer:
     # analyze run. It lives here so the two lineages are visible in one place;
     # it is not part of this package and this analyzer must not read it.
     - health/**
+    # tools/ holds the harness files that are copied into an app repo (capture
+    # tests, the store copy generator). They import the app's own package, which
+    # this package does not depend on, so the analyzer can only report noise
+    # here - and noise is how a real error hides.
+    - tools/**
 
 linter:
   # The lint rules applied to this project can be customized in the

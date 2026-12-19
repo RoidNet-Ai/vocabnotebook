@@ -24,6 +24,7 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
   final Map<String, dynamic> _values = {};
   bool _saving = false;
   int _step = 0;
+  static const int _stepTotal = 2;
   final _identifier = TextEditingController();
   bool _looking = false;
 
@@ -144,6 +145,11 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
       }
     }
     await c.saveRecord(record);
+    // The roster is the one list of people. A name typed into this record is
+    // added to it here, so the same child is not typed twice and does not sit
+    // on a register with no roster entry behind them.
+    final person = record[c.spec.record.titleField];
+    if (person is String) await c.ensureOnRoster(person);
     if (!mounted) return;
     setState(() => _saving = false);
     Navigator.of(context).pop();
@@ -260,7 +266,13 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
-                arabic ? 'الخطوة ${_step + 1} من ٢' : 'Step ${_step + 1} of 2',
+                // Both numbers are drawn from the same counter, so both land in
+                // the same numeral system. The total used to be a hardcoded
+                // Arabic-Indic ٢ beside a Western step number, and the Arabic
+                // editor read as two systems in one line.
+                arabic
+                    ? 'الخطوة ${_step + 1} من $_stepTotal'
+                    : 'Step ${_step + 1} of $_stepTotal',
                 style: theme.textTheme.labelMedium?.copyWith(color: p.inkSoft),
               ),
             ),
@@ -395,6 +407,38 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
             ],
           ),
         ],
+      );
+    }
+
+    // A record that names a person takes that name from the roster rather than
+    // from the keyboard: one class typed once, and every register line, seat
+    // and mark is about a child the app already knows.
+    final roster = c.rosterStore;
+    if (roster != null &&
+        field.id == c.spec.record.titleField &&
+        c.rosterNames.isNotEmpty) {
+      final names = c.rosterNames;
+      final current = _text[field.id]?.text.trim() ?? '';
+      final options = <String>{...names, if (current.isNotEmpty) current}.toList();
+      return DropdownButtonFormField<String>(
+        initialValue: options.contains(current) ? current : null,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: p.cardDeep,
+        ),
+        items: [
+          for (final n in options)
+            DropdownMenuItem(value: n, child: Text(n, overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: (v) => setState(() => _text[field.id]?.text = v ?? ''),
+        validator: (v) {
+          if (field.required && (v == null || v.trim().isEmpty)) {
+            return c.strings.t('requiredField');
+          }
+          return null;
+        },
       );
     }
 

@@ -10,12 +10,18 @@ plugins {
 // CI (ADMOB_APP_ID_ANDROID); the Google test app id is only the fallback so a
 // proof build can start the SDK. Store builds inject the real id, and the Dart
 // side still refuses to request an ad unless the unit ids are real too.
+// A proof build may carry Google's sample app id, and a release build can never
+// be a proof build: the task name is the last word, whatever the environment says.
+val proofRequested: Boolean =
+    System.getenv("ADMOB_PROOF") == "true" &&
+        !gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+
 val admobAppId: String =
     (System.getenv("ADMOB_APP_ID_ANDROID")
         ?: (project.findProperty("ADMOB_APP_ID_ANDROID") as String?))
         ?.trim()
-        ?.takeIf { it.startsWith("ca-app-pub-") }
-        ?: ""
+        ?.takeIf { it.startsWith("ca-app-pub-") && !it.startsWith("ca-app-pub-3940256099942544") }
+        ?: (if (proofRequested) "ca-app-pub-3940256099942544~3347511713" else "")
 
 if (admobAppId.isEmpty()) {
     val admobMessage = listOf(
@@ -36,13 +42,14 @@ if (admobAppId.isEmpty()) {
     logger.lifecycle("ADMOB: application id $admobAppId")
 }
 
+// The release key comes from CI secrets, written to key.properties. The workflow
+// writes the file even when the secrets are empty, so existence is not enough:
+// sign with it only when it carries real values.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
-// The workflow writes key.properties even when the keystore secrets are empty,
-// so existence alone is not enough: sign with it only when it carries real values.
 val hasReleaseKey = keystorePropertiesFile.exists() &&
     !keystoreProperties.getProperty("storePassword").isNullOrBlank() &&
     !keystoreProperties.getProperty("keyAlias").isNullOrBlank()
@@ -87,7 +94,11 @@ android {
 
     buildTypes {
         release {
-            // Release key comes from CI secrets only; falls back to debug signing for test builds.
+            // TODO: Add your own signing config for the release build.
+            // Signing with the debug keys for now, so `flutter run --release` works.
+            // The release key comes from CI secrets. A test build with no key
+            // still signs with the debug key; a store upload never can, because
+            // the workflow fails when the key is missing.
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {

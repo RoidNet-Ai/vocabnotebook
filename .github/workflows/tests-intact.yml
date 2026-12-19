@@ -1,0 +1,51 @@
+name: tests intact
+
+# A stale clone pushed over newer work on 2026-12-19 and reverted an editor fix,
+# deleting a test and both its goldens. The deletion was the tell. This gate
+# refuses any commit that deletes a test file or a golden without declaring it.
+#
+# Declaring one is deliberate: add its path to .test-deletions at the repo root.
+# The same rule runs before every push from a developer machine
+# (engine/tools/install_pre_push.sh), and the canonical implementation is
+# engine/tools/test_deletion_check.py.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  tests-intact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Refuse a commit that deletes a test or a golden
+        run: |
+          set -eu
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$base" ] || ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+            base="$(git rev-list --max-parents=0 HEAD | tail -1)"
+          fi
+          declared=".test-deletions"
+          deleted="$(git diff --name-status "$base"...HEAD | awk '$1 ~ /^D/ {print $2}')"
+          [ -n "$deleted" ] || { echo "no deletions"; exit 0; }
+          offenders=""
+          for path in $deleted; do
+            case "$path" in
+              test/*_test.dart|test/*/*_test.dart|test/goldens/*|test/goldens/*/*) ;;
+              *) continue ;;
+            esac
+            if [ -f "$declared" ] && grep -qxF "$path" "$declared"; then
+              echo "declared deletion: $path"
+              continue
+            fi
+            offenders="$offenders$path\n"
+          done
+          if [ -n "$offenders" ]; then
+            printf 'test deletion refused:\n%b' "$offenders"
+            echo "Declare it in .test-deletions, and check the diff contains only the files this work touched."
+            exit 1
+          fi
+          echo "no undeclared test or golden deletions"

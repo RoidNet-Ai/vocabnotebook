@@ -36,6 +36,22 @@ class L {
   bool get isArabic => code == 'ar';
 }
 
+/// A due date on its own makes the reader work out whether anything is late,
+/// which is the one question the row exists to answer. Today reads as today, a
+/// future date as "in N days", a past one as "N days overdue", each in the form
+/// its count asks for.
+///
+/// The difference is taken in UTC on date-only values: local time makes a day 23
+/// or 25 hours long across a daylight-saving change, and truncating that is how
+/// a month boundary comes out one day short.
+String dueStateLabel(L s, DateTime due, DateTime now) {
+  final d = DateTime.utc(due.year, due.month, due.day);
+  final t = DateTime.utc(now.year, now.month, now.day);
+  final days = d.difference(t).inDays;
+  if (days == 0) return s.t('dueToday');
+  return days > 0 ? s.tn('dueInDays', days) : s.tn('dueOverdue', -days);
+}
+
 /// Wraps a value in Unicode isolates so a run in the other direction keeps its
 /// own order inside a sentence of the opposite direction.
 String bidiIsolated(String text) {

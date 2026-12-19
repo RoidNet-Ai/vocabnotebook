@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../data/store.dart';
 import '../report/export.dart';
 import 'paywall.dart';
+import 'tools_page.dart';
 import 'widgets.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -26,6 +27,22 @@ class SettingsPage extends StatelessWidget {
       children: [
         PageHeader(kicker: s.t('tabSettings'), title: s.t('tabSettings')),
         const SizedBox(height: 16),
+        // The app's bar is the day's work: register, plan, seats, mark. Export
+        // and the calculators are a place a teacher visits once a week, so they
+        // live one tap inside settings rather than in a sixth tab.
+        SectionCard(
+          title: arabic ? 'التصدير والحاسبات' : 'Export and calculators',
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.ios_share_outlined),
+            title: Text(arabic ? 'صدّر وافتح الحاسبات' : 'Export and open the calculators'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ToolsPage()),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         SectionCard(
           title: arabic ? 'اللغة والعملة' : 'Language and currency',
           child: Column(

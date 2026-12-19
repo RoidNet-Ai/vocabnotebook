@@ -135,6 +135,145 @@ Future<File?> buildPdfReport(
   }
 }
 
+
+/// Seat cards: one card per student, four to a row, for printing and cutting.
+/// A seating screen that cannot leave the phone is not a seating plan a teacher
+/// can use, so the cards carry the name, the class, and the row and seat the
+/// grid shows, and nothing else.
+Future<File?> buildSeatCards(AppController c, String storeId, {Directory? into}) async {
+  try {
+    final arabic = c.arabic;
+    final store = c.extraStore(storeId);
+    if (store == null) return null;
+    final rows = c.extraRecordsOf(storeId).where((r) {
+      final name = '${r[store.record.titleField] ?? ''}'.trim();
+      return name.isNotEmpty;
+    }).toList();
+    if (rows.isEmpty) return null;
+    rows.sort((a, b) {
+      final ar = int.tryParse('${a['row'] ?? ''}') ?? 0;
+      final br = int.tryParse('${b['row'] ?? ''}') ?? 0;
+      if (ar != br) return ar.compareTo(br);
+      final as = int.tryParse('${a['seat'] ?? ''}') ?? 0;
+      final bs = int.tryParse('${b['seat'] ?? ''}') ?? 0;
+      return as.compareTo(bs);
+    });
+
+    final baseData = await rootBundle.load(arabic
+        ? 'assets/fonts/almarai/Almarai-Regular.ttf'
+        : 'assets/fonts/noto/NotoSans-Regular.ttf');
+    final boldData = await rootBundle.load(arabic
+        ? 'assets/fonts/almarai/Almarai-Bold.ttf'
+        : 'assets/fonts/noto/NotoSans-Bold.ttf');
+    final base = pw.Font.ttf(baseData);
+    final bold = pw.Font.ttf(boldData);
+    final doc = pw.Document(theme: pw.ThemeData.withFont(base: base, bold: bold));
+
+    // Rows of desks stay whole: a teacher cuts along rows, so a row that starts
+    // on one sheet and ends on the next is a row cut in half. Pages are laid out
+    // here rather than left to the widget tree, because a Wrap will happily
+    // break in the middle of a row and no line length fixes that for a room with
+    // three seats or five.
+    const perLine = 4;
+    const cardWidth = 110.0;
+    const gap = 6.0;
+    const lineHeight = 60.0 + gap;
+    const usableHeight = 842.0 - 72.0 - 46.0; // A4 minus margins and the header
+    final linesPerPage = (usableHeight / lineHeight).floor();
+
+    final rowsByDesk = <String, List<Map<String, dynamic>>>{};
+    for (final r in rows) {
+      rowsByDesk.putIfAbsent('${r['row'] ?? ''}', () => []).add(r);
+    }
+    final pages = <List<List<Map<String, dynamic>>>>[];
+    var current = <List<Map<String, dynamic>>>[];
+    var used = 0;
+    for (final group in rowsByDesk.values) {
+      final needs = (group.length / perLine).ceil();
+      if (used + needs > linesPerPage && current.isNotEmpty) {
+        pages.add(current);
+        current = [];
+        used = 0;
+      }
+      current.add(group);
+      used += needs;
+    }
+    if (current.isNotEmpty) pages.add(current);
+
+    for (var i = 0; i < pages.length; i++) {
+      final pageRows = pages[i];
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (context) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              if (i == 0) ...[
+                pw.Text(
+                  c.spec.name(arabic),
+                  style: pw.TextStyle(font: bold, fontSize: 18),
+                ),
+                pw.SizedBox(height: 2),
+              ],
+              pw.Text(
+                arabic ? '${rows.length} بطاقة' : '${rows.length} cards',
+                style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+              ),
+              pw.SizedBox(height: 10),
+              for (final group in pageRows) ...[
+                pw.SizedBox(
+                  width: perLine * cardWidth + (perLine - 1) * gap,
+                  child: pw.Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final r in group)
+                        pw.Container(
+                          width: cardWidth,
+                          height: 60,
+                          padding: const pw.EdgeInsets.all(8),
+                          decoration: pw.BoxDecoration(
+                            border: pw.Border.all(color: PdfColors.grey500, width: 0.8),
+                            borderRadius: pw.BorderRadius.circular(6),
+                          ),
+                          child: pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            children: [
+                              pw.Text(
+                                '${r[store.record.titleField] ?? ''}',
+                                style: pw.TextStyle(font: bold, fontSize: 11),
+                              ),
+                              pw.Spacer(),
+                              pw.Text(
+                                arabic
+                                    ? 'الصف ${r['row'] ?? ''} · المقعد ${r['seat'] ?? ''}'
+                                    : 'Row ${r['row'] ?? ''} · Seat ${r['seat'] ?? ''}',
+                                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                pw.SizedBox(height: gap),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    // A caller may name the directory; the app leaves it to the temporary one.
+    final dir = into ?? await getTemporaryDirectory();
+    final file = File(p.join(dir.path, '${c.spec.id}-seat-cards.pdf'));
+    await file.writeAsBytes(await doc.save());
+    return file;
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<File> backupFile(AppController c) async {
   final dir = await getTemporaryDirectory();
   final file = File(p.join(dir.path, '${c.spec.id}-backup.json'));
