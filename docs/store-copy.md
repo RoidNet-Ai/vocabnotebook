@@ -73,8 +73,15 @@ two blocks. No separate text is kept, so the two stores cannot drift.
 
 ## Links both stores require on the listing
 
-- Privacy policy: https://roidnet.com/links/app-privacy.html?utm_source=vocabnotebook
-- Terms of use: https://roidnet.com/links/app-terms.html?utm_source=vocabnotebook
+Both are pending, and no URL belongs in this file until they exist:
+
+- Privacy policy: PENDING. The only apps policy that exists today names Firebase
+  Analytics and Crashlytics, account registration data, cookies and location. This
+  app has no account, no server and no analytics, so linking that page would
+  contradict the declarations below, and Play compares the Data safety form
+  against the linked policy. A policy written for this app is being prepared; do
+  not paste a URL here until it is published and matches this app's form.
+- Terms of use: PENDING, for the same reason and under the same rule.
 
 ## Declarations on the store page
 
