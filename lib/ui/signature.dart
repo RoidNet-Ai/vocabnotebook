@@ -1215,7 +1215,9 @@ class _WordCardState extends State<_WordCard> {
     return _SignatureCard(
       title: arabic ? 'بطاقة اليوم' : "Today's card",
       trailing: Text(
-        '${strength + 1}/6',
+        // A bare "2/6" beside a card reads as a position among the records.
+        // It is the word's strength on a six-step scale, so it says so.
+        arabic ? 'القوة ${strength + 1}/6' : 'Strength ${strength + 1}/6',
         style: TextStyle(fontWeight: FontWeight.w800, color: p.primary),
       ),
       child: Column(
