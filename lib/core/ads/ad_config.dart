@@ -13,7 +13,8 @@ class AdConfig {
 
   static const String testPublisher = 'ca-app-pub-3940256099942544';
 
-  static const bool proofMode = bool.fromEnvironment('ADMOB_PROOF');
+  static const bool proofMode =
+      bool.fromEnvironment('ADMOB_PROOF') && !kReleaseMode;
 
   /// Every banner in this engine asks for non-personalised ads, because the
   /// store listing declares no tracking and no ATT prompt. A default
