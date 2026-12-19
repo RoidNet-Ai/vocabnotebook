@@ -31,7 +31,7 @@ No account, no server, no analytics.
 - Tools for words a day and reviews remaining
 - Arabic and English, offline
 
-Free for up to 25 words. One purchase removes the ads and lifts that limit.
+The app holds up to 25 words as it stands. The one-time Pro unlock removes the ads and lifts that limit.
 
 Arabic:
 
@@ -47,7 +47,7 @@ Arabic:
 - أدوات لعدد الكلمات في اليوم والمراجعات المتبقية
 - العربية والإنجليزية، دون إنترنت
 
-مجاني حتى 25 كلمة. عملية شراء واحدة تزيل الإعلانات وترفع هذا الحد.
+يحفظ التطبيق ما يصل إلى 25 كلمة كما هو. وفتح Pro لمرة واحدة يزيل الإعلانات ويرفع هذا الحد.
 
 ## App Store
 
@@ -63,8 +63,8 @@ Arabic:
 
 ### Keywords (limit 100 characters, comma separated, no spaces after commas)
 
-    EN  vocabulary,word list,flashcards,language learning,word meanings,offline,notebook
-    AR  مفردات,قائمة كلمات,بطاقات,تعلم اللغات,معاني الكلمات,دون إنترنت,دفتر
+    EN  flashcards,language,learn,review,definitions,exam,offline,arabic
+    AR  مفردات,معاني,بطاقات,لغة,تعلم,مراجعة,امتحان,دون,إنترنت,عربي
 
 ### Description
 
@@ -76,7 +76,7 @@ two blocks. No separate text is kept, so the two stores cannot drift.
 - Contains ads: yes, a banner. It is non-personalised only, and the app requests
   no tracking permission, so the page states no tracking and no ATT prompt.
 - In-app purchases: one, `pro_lifetime`, a one-time 6.99 USD unlock. It removes
-  the ads and lifts the free limit of 25 words.
+  the ads and lifts the limit of 25 words.
 - No account, no sign-in, no server, no analytics. Works offline.
 
 ## What this copy does not claim

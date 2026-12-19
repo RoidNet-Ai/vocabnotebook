@@ -687,69 +687,162 @@ class _WeekGridState extends State<_WeekGrid> {
 }
 
 /// Study planner: today's plan as a timeline, with the countdown beside it.
+/// Days as a person writes them: one day, two days, and the Arabic four forms.
+String _enDays(int n) => n == 1 ? '1 day' : '$n days';
+String _arTopics(int n) {
+  if (n == 1) return 'موضوع واحد متبقٍ';
+  if (n == 2) return 'موضوعان متبقيان';
+  if (n <= 10) return '$n مواضيع متبقية';
+  return '$n موضوعاً متبقياً';
+}
+String _arDays(int n) {
+  if (n == 1) return 'يوم واحد';
+  if (n == 2) return 'يومين';
+  if (n <= 10) return '$n أيام';
+  return '$n يوماً';
+}
+
+String _arEveryDays(int n) {
+  if (n == 2) return 'جلسة كل يومين';
+  if (n <= 10) return 'جلسة كل $n أيام';
+  return 'جلسة كل $n يوماً';
+}
+
 class _PlanTimeline extends StatelessWidget {
   const _PlanTimeline({required this.c, required this.arabic});
   final AppController c;
   final bool arabic;
+
+  /// One 50-minute session, the unit the app's own calculator uses (1 h = 1.2).
+  static const _sessionsPerHour = 1.2;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(c.spec, Theme.of(context).brightness);
     final records = c.sortedRecords.where((r) => !c.isDone(r)).toList();
     if (records.isEmpty) return const SizedBox.shrink();
-    final hours = records.fold<double>(
-      0,
-      (a, r) => a + _num(r, 'hours').toDouble(),
-    );
+
+    // The question this screen exists to answer is forward-looking: can I cover
+    // what is left before the exam. So every figure here is about the work
+    // remaining and the days remaining, and each row can be recomputed from the
+    // two numbers printed beside it.
+    final today = DateTime.now();
+    final todayDay = DateTime(today.year, today.month, today.day);
+    final bySubject = <String, List<Map<String, dynamic>>>{};
+    for (final r in records) {
+      final subject = _text(r, 'subject');
+      bySubject.putIfAbsent(subject, () => []).add(r);
+    }
+
+    final rows = <Map<String, Object>>[];
+    var totalHours = 0.0;
+    var nearestDays = 1 << 30;
+    bySubject.forEach((subject, list) {
+      final hours = list.fold<double>(0, (a, r) => a + _num(r, 'hours').toDouble());
+      totalHours += hours;
+      var days = 1;
+      for (final r in list) {
+        final d = parseDate(_text(r, 'session'));
+        if (d == null) continue;
+        final diff = DateTime(d.year, d.month, d.day).difference(todayDay).inDays;
+        if (diff >= 0 && diff < nearestDays) nearestDays = diff;
+        if (diff >= 0 && diff + 1 > days) days = diff + 1;
+      }
+      // Whole sessions per day when the work needs at least one a day. Below
+      // that, a daily count rounds up to a number three times the work, which a
+      // reader cannot get back out of the hours and days printed beside it, so
+      // the row states the cadence instead: one session every N days.
+      final exact = hours * _sessionsPerHour / days;
+      final sessions = exact.ceil();
+      // A session every N days: N is 1/exact, not days/exact, or the row
+      // divides by the daily rate twice and reads four times the cadence.
+      final everyDays = exact > 0 && exact < 1 ? (1 / exact).round() : 0;
+      rows.add({
+        'subject': subject,
+        'hours': hours,
+        'days': days,
+        'sessions': sessions,
+        'everyDays': everyDays,
+        'topics': list.length,
+      });
+    });
+    rows.sort((a, b) => (a['days'] as int).compareTo(b['days'] as int));
+    final daysLeft = nearestDays == (1 << 30) ? 0 : nearestDays + 1;
 
     return _SignatureCard(
-      title: arabic ? 'خطة اليوم' : "Today's plan",
+      title: arabic ? 'ما تبقّى قبل الامتحان' : 'What is left before the exam',
       trailing: Text(
-        '${hours.toStringAsFixed(1)} ${arabic ? 'ساعة' : 'h'}',
+        '${totalHours.toStringAsFixed(1)} ${arabic ? 'ساعة' : 'h'}',
         style: TextStyle(fontWeight: FontWeight.w800, color: p.primary),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final r in records.take(6))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    margin: const EdgeInsets.only(top: 5),
-                    decoration: BoxDecoration(
-                      color: p.accent,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _text(r, 'topic'),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Text(
-                          '${_text(r, 'subject')} · ${_num(r, 'hours')} ${arabic ? 'ساعة' : 'h'}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: p.ink.withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+          Text(
+            arabic
+                ? '${_arTopics(records.length)} · ${_arDays(daysLeft)} حتى أقرب جلسة'
+                : '${records.length} topics left · ${_enDays(daysLeft)} to the nearest session',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: p.ink.withValues(alpha: 0.7),
             ),
+          ),
+          const SizedBox(height: 10),
+          for (final row in rows) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        row['subject'] as String,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        arabic
+                            ? '${(row['hours'] as double).toStringAsFixed(1)} ساعة · ${_arDays(row['days'] as int)}'
+                            : '${(row['hours'] as double).toStringAsFixed(1)} h · ${_enDays(row['days'] as int)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: p.ink.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  (row['everyDays'] as int) > 1
+                      ? (arabic
+                          ? _arEveryDays(row['everyDays'] as int)
+                          : '1 session every ${row['everyDays']} days')
+                      : (arabic
+                          ? '${row['sessions']} جلسة/يوم'
+                          : '${row['sessions']} session${(row['sessions'] as int) == 1 ? '' : 's'}/day'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: p.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            arabic
+                ? 'الجلسة 50 دقيقة، أي 1.2 جلسة لكل ساعة.'
+                : 'A session is 50 minutes, so 1.2 sessions an hour.',
+            style: TextStyle(
+              fontSize: 11,
+              color: p.ink.withValues(alpha: 0.5),
+            ),
+          ),
         ],
       ),
     );
