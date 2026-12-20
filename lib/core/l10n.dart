@@ -408,3 +408,23 @@ const Map<String, Map<String, String>> baseStrings = {
 
   },
 };
+
+/// The noun alone, for a phrase that already carries its own number: "3 جلسات
+/// في اليوم", "9 من 36 خطوة". Arabic agrees with the number and the rule is not
+/// the English one - 1 takes the singular, 2 the dual, 3 to 10 the plural, 11
+/// and up the singular again - so a phrase built by concatenation is wrong for
+/// some number. After من the dual is genitive, so the caller passes جلستان only
+/// where the number is not preceded by a preposition.
+String arUnit(
+  int n, {
+  required String one,
+  required String two,
+  required String few,
+  required String many,
+}) {
+  final count = n.abs();
+  if (count == 1) return one;
+  if (count == 2) return two;
+  if (count >= 3 && count <= 10) return few;
+  return many;
+}
