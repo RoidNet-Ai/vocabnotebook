@@ -5,7 +5,7 @@
    "titleEn": "How a card should work",
    "titleAr": "كيف يجب أن تعمل البطاقة",
    "subtitleEn": "Retrieval, not recognition",
-   "subtitleAr": "استرجاع لا تعرف",
+   "subtitleAr": "استرجاع لا تعرّف",
    "items": [
     {
      "id": "hide",
@@ -26,7 +26,7 @@
      "titleEn": "Keep the sentence you met it in",
      "titleAr": "احفظ الجملة التي قابلتها فيها",
      "bodyEn": "A word learned in its own sentence comes back with the sentence attached. A word learned from a list comes back as a list item and leaves the same way.",
-     "bodyAr": "الكلمة تُعلَّم في جملتها تعود ومعه الجملة. والكلمة من قائمة تعود كبند في قائمة وتخرج كذلك.",
+     "bodyAr": "الكلمة التي تتعلمها في جملتها تعود ومعها الجملة. والكلمة من قائمة تعود كبند في قائمة وتخرج كذلك.",
      "tasks": [
       {
        "id": "t1",
