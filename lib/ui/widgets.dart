@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -422,7 +423,7 @@ class TodayLine extends StatelessWidget {
     final c = controller;
     final arabic = c.arabic;
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final now = DateTime.now();
+    final now = Clock.now();
     final today = DateTime(now.year, now.month, now.day);
     final dateField = c.spec.record.dateField;
     final amountField = c.spec.record.amountField;

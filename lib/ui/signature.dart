@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -145,7 +146,7 @@ class _RegisterGridState extends State<_RegisterGrid> {
     // The class list is the roster on the newest register; starting today's
     // register is one tap that marks everyone present, and the teacher then taps
     // only the exceptions. That is the whole speed advantage a register app has.
-    final now = DateTime.now();
+    final now = Clock.now();
     final roster = <String, String>{};
     for (final r in today) {
       final name = _text(r, 'student');
@@ -166,7 +167,7 @@ class _RegisterGridState extends State<_RegisterGrid> {
         .toList();
 
     Future<void> startToday() async {
-      final stamp = DateTime.now().microsecondsSinceEpoch;
+      final stamp = Clock.now().microsecondsSinceEpoch;
       final next = [...records];
       for (var i = 0; i < missing.length; i++) {
         next.add({
@@ -488,7 +489,7 @@ class _WeekGridState extends State<_WeekGrid> {
   @override
   void initState() {
     super.initState();
-    final todayIndex = weekDayIndex(DateTime.now());
+    final todayIndex = weekDayIndex(Clock.now());
     // One column of context before today, so today is not jammed against the
     // left edge, and the days after it stay reachable by scrolling.
     final offset = (todayIndex - 1) * (_columnWidth + _gap);
@@ -536,7 +537,7 @@ class _WeekGridState extends State<_WeekGrid> {
       // empty week, not a blank tab.
     }
     if (records.isEmpty) return const SizedBox.shrink();
-    final now = DateTime.now();
+    final now = Clock.now();
     final today = DateTime(now.year, now.month, now.day);
     // One week start for the whole app: Sunday. The strip, the day cards and
     // the counter all come from weekStart, so a lesson on a Sunday lands in the
@@ -574,7 +575,7 @@ class _WeekGridState extends State<_WeekGrid> {
         .toSet();
 
     Future<void> copyLastWeek() async {
-      final stamp = DateTime.now().microsecondsSinceEpoch;
+      final stamp = Clock.now().microsecondsSinceEpoch;
       final next = [...(store == null ? c.records : c.extraRecordsOf(store.id))];
       var i = 0;
       for (final r in lastWeek) {
@@ -824,7 +825,7 @@ class _PlanTimeline extends StatelessWidget {
     // what is left before the exam. So every figure here is about the work
     // remaining and the days remaining, and each row can be recomputed from the
     // two numbers printed beside it.
-    final today = DateTime.now();
+    final today = Clock.now();
     final todayDay = DateTime(today.year, today.month, today.day);
     final bySubject = <String, List<Map<String, dynamic>>>{};
     for (final r in records) {
@@ -1262,7 +1263,7 @@ class _CountdownDial extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(c.spec, Theme.of(context).brightness);
-    final now = DateTime.now();
+    final now = Clock.now();
     final exams = c.sortedRecords.where((r) {
       final d = _date(r, 'date');
       return d != null && !d.isBefore(DateTime(now.year, now.month, now.day));

@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -31,7 +32,7 @@ class HomePage extends StatelessWidget {
     final upcomingIds = upcoming.map((r) => r['id']).toSet();
     // "Coming up" over rows dated today is a mislabel: a register taken this
     // morning is not upcoming. The heading follows the rows.
-    final nowDay = DateTime.now();
+    final nowDay = Clock.now();
     final todayOnly =
         upcoming.isNotEmpty &&
         upcoming.every((r) {

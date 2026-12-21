@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
@@ -74,7 +75,7 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
   }
 
   Future<void> _pickDate(FieldSpec field) async {
-    final now = DateTime.now();
+    final now = Clock.now();
     final initial = parseDate(_values[field.id]) ?? now;
     final picked = await showDatePicker(
       context: context,
@@ -129,10 +130,10 @@ class _RecordEditorPageState extends State<RecordEditorPage> {
     final record = <String, dynamic>{
       ...?widget.record,
       'id': widget.record?['id'] ??
-          DateTime.now().microsecondsSinceEpoch.toString(),
+          Clock.now().microsecondsSinceEpoch.toString(),
       'createdAt': widget.record?['createdAt'] ??
-          DateTime.now().toIso8601String(),
-      'updatedAt': DateTime.now().toIso8601String(),
+          Clock.now().toIso8601String(),
+      'updatedAt': Clock.now().toIso8601String(),
     };
     for (final field in c.spec.fields) {
       if (field.isNumber) {

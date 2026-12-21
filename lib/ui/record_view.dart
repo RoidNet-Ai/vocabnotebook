@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -41,7 +42,7 @@ String dueLabel(AppController c, Map<String, dynamic> record) {
   final date = parseDate(record[c.spec.record.dateField]);
   if (date == null) return '';
   final s = c.strings;
-  final now = DateTime.now();
+  final now = Clock.now();
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(date.year, date.month, date.day);
   final diff = day.difference(today).inDays;

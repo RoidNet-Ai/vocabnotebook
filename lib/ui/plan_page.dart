@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -31,7 +32,7 @@ class PlanPage extends StatelessWidget {
     // over a lesson from last week is a claim the screen does not keep. The
     // list is the same week the card above it draws.
     final all = c.extraRecordsOf(plan.id);
-    final start = weekStart(DateTime.now());
+    final start = weekStart(Clock.now());
     final end = start.add(const Duration(days: 7));
     final rows = [
       for (final r in all)

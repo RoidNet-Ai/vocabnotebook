@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -85,7 +86,7 @@ Future<File?> buildPdfReport(
                     style: pw.TextStyle(font: bold, fontSize: 20)),
                 pw.SizedBox(height: 4),
                 pw.Text(
-                  '${s.t('tabRecords')} · ${DateTime.now().toIso8601String().substring(0, 10)}',
+                  '${s.t('tabRecords')} · ${Clock.now().toIso8601String().substring(0, 10)}',
                   style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
                 ),
               ],
