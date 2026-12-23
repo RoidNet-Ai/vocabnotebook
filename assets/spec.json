@@ -1,8 +1,8 @@
 {
  "id": "vocabnotebook",
  "package": "com.roidnet.vocabnotebook",
- "nameEn": "Vocabulary Notebook: Words",
- "nameAr": "دفتر المفردات: كلمات",
+ "nameEn": "Word Cards: Vocabulary",
+ "nameAr": "بطاقات الكلمات: مفردات",
  "shortNameEn": "Vocabulary",
  "taglineEn": "Every new word, its meaning, and one card at a time",
  "taglineAr": "كل كلمة جديدة ومعناها، وبطاقة واحدة في كل مرة",

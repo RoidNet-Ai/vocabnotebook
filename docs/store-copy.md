@@ -1,4 +1,4 @@
-# Store copy: Vocabulary Notebook: Words
+# Store copy: Word Cards: Vocabulary
 
 The listing text for this app, English and Arabic side by side. Paste each block
 as it stands; nothing here is a translation of a block that will be rewritten.
@@ -7,8 +7,8 @@ as it stands; nothing here is a translation of a block that will be rewritten.
 
 ### Title (limit 30)
 
-    EN  Vocabulary Notebook: Words
-    AR  دفتر المفردات: كلمات
+    EN  Word Cards: Vocabulary
+    AR  بطاقات الكلمات: مفردات
 
 ### Short description (limit 80)
 
@@ -19,7 +19,7 @@ as it stands; nothing here is a translation of a block that will be rewritten.
 
 English:
 
-Vocabulary Notebook holds the words you meet: the word, its meaning, and the sentence you found it in.
+Word Cards: Vocabulary holds the words you meet: the word, its meaning, and the sentence you found it in.
 
 The review card shows one word at a time and hides the meaning until you ask for it, then moves that word's strength when you rate your answer. The weakest word comes first, so the card works on what you do not know yet instead of what you already do. Strength is kept per word and shown as a number out of six.
 
@@ -35,7 +35,7 @@ The app holds up to 25 words as it stands. The one-time Pro unlock removes the a
 
 Arabic:
 
-يحفظ دفتر المفردات الكلمات التي تصادفها: الكلمة، ومعناها، والجملة التي وجدتها فيها.
+تحفظ بطاقات الكلمات: مفردات المفردات التي تصادفها: الكلمة، ومعناها، والجملة التي وجدتها فيها.
 
 تعرض بطاقة المراجعة كلمة واحدة في المرة وتخفي المعنى حتى تطلبه، ثم تغيّر قوة الكلمة عند تقييمك لإجابتك. وتأتي الكلمة الأضعف أولاً، فتعمل البطاقة على ما لا تعرفه بعد بدل ما تعرفه. وتُحفظ القوة لكل كلمة وتُعرض رقماً من ستة.
 
@@ -53,8 +53,8 @@ Arabic:
 
 ### Name (limit 30)
 
-    EN  Vocabulary Notebook: Words
-    AR  دفتر المفردات: كلمات
+    EN  Word Cards: Vocabulary
+    AR  بطاقات الكلمات: مفردات
 
 ### Subtitle (limit 30)
 

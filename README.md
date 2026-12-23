@@ -1,4 +1,4 @@
-# Vocabulary Notebook: Words
+# Word Cards: Vocabulary
 
 Every new word, its meaning, and one card at a time
 
