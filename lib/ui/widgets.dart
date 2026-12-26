@@ -42,7 +42,13 @@ class PageHeader extends StatelessWidget {
                   ),
                 ),
               if (kicker.isNotEmpty) const SizedBox(height: 6),
-              Text(title, style: theme.textTheme.headlineMedium),
+              // The title scales down rather than breaking: a single Arabic word has no
+              // space to wrap at, and Flutter breaks it between letters instead.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(title, style: theme.textTheme.headlineMedium),
+              ),
             ],
           ),
         ),
