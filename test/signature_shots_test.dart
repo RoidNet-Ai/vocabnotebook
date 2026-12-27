@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vocabnotebook/app.dart';
+import 'package:vocabnotebook/core/clock.dart';
 import 'package:vocabnotebook/core/theme.dart';
 import 'package:vocabnotebook/data/store.dart';
 import 'package:vocabnotebook/ui/settings_page.dart';
@@ -144,6 +145,7 @@ Future<void> _page(WidgetTester tester, AppController controller, Widget page) a
 
 void main() {
   setUpAll(() async {
+    Clock.pinnedForTest = Clock.captureInstant;
     await _loadFonts();
   });
 
